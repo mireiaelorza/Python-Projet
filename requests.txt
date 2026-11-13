@@ -1,0 +1,16 @@
+pandas
+numpy
+openpyxl
+geopandas
+shapely
+pyogrio
+scikit-learn
+statsmodels
+libpysal
+esda
+spreg
+streamlit
+streamlit-folium
+folium
+branca
+requests
