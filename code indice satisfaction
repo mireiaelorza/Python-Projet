@@ -1,4 +1,29 @@
-import panda as pd
+#pip install pandas 
+# pip install openpyxl
+import pandas as pd
 
-# REVENUS MÉDIANS 
-revenus = pd.read_csv("data/data indice/revenus medians 2023.csv", sep=";")
+# NIVEAU DE VIE  
+nvdevie = pd.read_excel(
+    "data/data indice/niveau de vie médian 2023.xlsx",
+    sheet_name="ARM", 
+    header = None
+)
+
+nvdevie_paris = nvdevie[
+    nvdevie[0].astype(str).str.startswith("75")
+]
+
+rnvdevie_paris = nvdevie_paris.iloc[:, :4].copy()
+
+nvdevie_paris.columns = [
+    "code_arrondissement",
+    "arrondissement",
+    "niveau_vie_median",
+    "taux_pauvrete"
+]
+
+nvdevie_paris = nvdevie_paris.reset_index(drop=True)
+
+
+#EMISSIONS 
+emissions_2023 = pd.read_csv("data/data indice/emissions.csv", sep=";")
