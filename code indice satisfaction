@@ -1,1 +1,4 @@
+import panda as pd
 
+# REVENUS MÉDIANS 
+revenus = pd.read_csv("data/data indice/revenus medians 2023.csv", sep=";")
