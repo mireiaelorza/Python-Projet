@@ -73,4 +73,11 @@ emissions_paris["quantite"] = pd.to_numeric(
 emissions_arrondissement = (emissions_paris.groupby(["code_postal", "commune", "annee_emission", "polluant"],
         as_index=False)["quantite"].sum())
 
+emissions_arrondissement = emissions_arrondissement.pivot(index=["code_postal", 
+"commune", "annee_emission"],columns="polluant",values="quantite").reset_index()
+emissions_arrondissement.columns.name = None
 
+emissions_arrondissement = emissions_arrondissement.rename(columns={"Oxydes d'azote (NOx/NO2)": "nox",
+"Poussières totales": "poussieres","Oxydes de soufre (SOx/SO2)": "sox"})
+
+print(emissions_arrondissement.head())
