@@ -47,6 +47,10 @@ df = df[df["fee"].isin(["", "no", "non", "0", "false"])]
 df = df.dropna(subset=["latitude", "longitude"])
 df = df[df["latitude"].between(48.80, 48.92) & df["longitude"].between(2.20, 2.50)]
 
+# acces : on garde seulement si access est vide ou "yes" (supprime private, customers, no, permissive...)
+if "access" in df.columns:
+    df["access"] = df["access"].fillna("").str.lower().str.strip()
+    df = df[df["access"].isin(["", "yes"])]
 # ------------------------------------------------------------------
 # 3. Code geographique : les points a moins de 15 m sont la meme toilette
 #    (on commence par les annees les plus anciennes)
