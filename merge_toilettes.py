@@ -1,15 +1,23 @@
+# pip install pandas
+#
+# Resultat : data/data_processed/toilettes_paris.csv  et  toilettes_paris.geojson
+# 1 ligne par toilette (code geo) : code IRIS, latitude, longitude, puis une colonne par annee (1 = present, 0 = absent)
+
 import glob
+import json
+import math
 import os
 import re
 
 import pandas as pd
 
 # ------------------------------------------------------------------
-# REGLAGES (a modifier si besoin)
+# REGLAGES
 # ------------------------------------------------------------------
 DOSSIER = "data/data_rawdata/toilettes_paris_csv"
+IRIS_FICHIER = "data/data_rawdata/iris-contours-paris.geojson"
 SORTIE = "data/data_processed"
-IRIS_FICHIER = "data/data indice/iris_paris.geojson"
+DISTANCE_M = 15   # deux points a moins de 15 m = meme toilette
 
 os.makedirs(SORTIE, exist_ok=True)
 
@@ -19,74 +27,55 @@ os.makedirs(SORTIE, exist_ok=True)
 tables = []
 for chemin in sorted(glob.glob(DOSSIER + "/*.csv")):
     t = pd.read_csv(chemin, dtype=str, sep=None, engine="python")
-    nom = os.path.basename(chemin)
-    t["annee"] = int(re.search(r"\d{4}", nom).group())   # annee prise dans le nom du fichier
+    t["annee"] = int(re.search(r"\d{4}", os.path.basename(chemin)).group())
     tables.append(t)
-    print(nom, len(t), "lignes")
-
 df = pd.concat(tables, ignore_index=True)
 df["latitude"] = pd.to_numeric(df["latitude"], errors="coerce")
 df["longitude"] = pd.to_numeric(df["longitude"], errors="coerce")
-print("Total :", len(df), "lignes")
 
 # ------------------------------------------------------------------
-# 2. Retirer ce qui ne nous interesse pas
+# 2. Nettoyage automatique
 # ------------------------------------------------------------------
-# a) garder seulement les toilettes (retire fontaines a eau, etc.)
+# seulement les toilettes (pas de fontaines a eau, etc.)
 df = df[df["amenity"] == "toilets"]
-print("Apres filtre amenity = toilets :", len(df))
 
-# b) retirer les toilettes payantes (colonne fee : vide ou "no" = gratuit)
+# pas de toilettes payantes (fee vide ou "no" = gratuit)
 df["fee"] = df["fee"].fillna("").str.lower().str.strip()
 df = df[df["fee"].isin(["", "no", "non", "0", "false"])]
-print("Apres retrait des payantes :", len(df))
 
-# c) retirer les colonnes handicap (wheelchair...)
-colonnes_handicap = [c for c in df.columns if "wheelchair" in c or "handicap" in c]
-df = df.drop(columns=colonnes_handicap)
-
-# ------------------------------------------------------------------
-# 3. Toilettes mal geolocalisees : pas de coordonnees ou hors de Paris
-# ------------------------------------------------------------------
-dans_paris = (
-    df["latitude"].between(48.80, 48.92) & df["longitude"].between(2.20, 2.50)
-)
-df[~dans_paris].to_csv(SORTIE + "/toilettes_hors_paris.csv", index=False)
-df = df[dans_paris]
-print("Apres retrait des points hors Paris / sans coordonnees :", len(df))
-
-# Un meme osm_id qui bouge de plus de ~50 m entre deux annees = a verifier
-ecart_lat = df.groupby("osm_id")["latitude"].transform("max") - df.groupby("osm_id")["latitude"].transform("min")
-ecart_lon = df.groupby("osm_id")["longitude"].transform("max") - df.groupby("osm_id")["longitude"].transform("min")
-suspects = df[(ecart_lat > 0.0005) | (ecart_lon > 0.0005)]
-suspects.to_csv(SORTIE + "/toilettes_a_verifier.csv", index=False)
-print("osm_id qui ont bouge (a verifier a la main) :", suspects["osm_id"].nunique())
+# pas de coordonnees manquantes ni de points hors de Paris (mal geolocalises)
+df = df.dropna(subset=["latitude", "longitude"])
+df = df[df["latitude"].between(48.80, 48.92) & df["longitude"].between(2.20, 2.50)]
 
 # ------------------------------------------------------------------
-# 4. Code geographique + doublons
-#    code geo = latitude/longitude arrondies a 4 decimales (~10 m)
-#    deux toilettes avec le meme code la meme annee = doublon
+# 3. Code geographique : les points a moins de 15 m sont la meme toilette
+#    (on commence par les annees les plus anciennes)
 # ------------------------------------------------------------------
-df["geo_code"] = df["latitude"].round(4).astype(str) + "_" + df["longitude"].round(4).astype(str)
+df = df.sort_values("annee")
+centres = []
+codes = []
+for lat, lon in zip(df["latitude"], df["longitude"]):
+    trouve = None
+    for k in range(len(centres)):
+        dy = (lat - centres[k][0]) * 111000
+        dx = (lon - centres[k][1]) * 111000 * math.cos(math.radians(48.86))
+        if math.sqrt(dx * dx + dy * dy) < DISTANCE_M:
+            trouve = k
+            break
+    if trouve is None:
+        centres.append((lat, lon))
+        trouve = len(centres) - 1
+    codes.append("G" + str(trouve + 1).zfill(5))
+df["geo_code"] = codes
 
-avant = len(df)
-df = df.drop_duplicates(subset=["geo_code", "annee"])
-print("Doublons retires :", avant - len(df))
-
-df.to_csv(SORTIE + "/toilettes_toutes_annees_propres.csv", index=False)
-
-# ------------------------------------------------------------------
-# 5. Coordonnees de chaque code geo + IRIS (a partir du geojson des IRIS)
-#    -> chaque toilette recoit un iris_id = le polygone IRIS qui la contient
-#    -> si le geojson n'a pas de code IRIS, on en invente un : IRIS_0001, IRIS_0002...
-# ------------------------------------------------------------------
+# coordonnees de chaque code geo (moyenne de ses points)
 coords = df.groupby("geo_code")[["latitude", "longitude"]].mean()
-coords["iris_id"] = None
-table_iris = None
 
-
+# ------------------------------------------------------------------
+# 4. Code IRIS : dans quel polygone du geojson tombe chaque toilette
+#    (si le geojson n'a pas de code IRIS, on en cree un : IRIS_0001, IRIS_0002...)
+# ------------------------------------------------------------------
 def point_dans_anneau(x, y, anneau):
-    """Vrai si le point (x, y) est dans la liste de points 'anneau' (methode du rayon)."""
     dedans = False
     j = len(anneau) - 1
     for i in range(len(anneau)):
@@ -98,109 +87,71 @@ def point_dans_anneau(x, y, anneau):
     return dedans
 
 
-def point_dans_polygone(x, y, polygone):
-    """polygone = [contour exterieur, trou1, trou2, ...]"""
+def point_dans_polygone(x, y, polygone):   # polygone = [contour, trou1, trou2, ...]
     if not point_dans_anneau(x, y, polygone[0]):
         return False
-    for trou in polygone[1:]:
-        if point_dans_anneau(x, y, trou):
-            return False
-    return True
+    return not any(point_dans_anneau(x, y, trou) for trou in polygone[1:])
 
 
-if IRIS_FICHIER:
-    import json
+with open(IRIS_FICHIER, encoding="utf-8") as f:
+    features = json.load(f)["features"]
+print("IRIS :", len(features), "polygones ; infos dans le geojson :", list((features[0]["properties"] or {}).keys()))
 
-    with open(IRIS_FICHIER, encoding="utf-8") as f:
-        features = json.load(f)["features"]
-    print("IRIS :", len(features), "polygones ; infos disponibles :", list((features[0]["properties"] or {}).keys()))
+liste_iris = []   # (code iris, polygones, boite englobante)
+for i, feat in enumerate(features):
+    props = feat["properties"] or {}
+    code = None
+    for cle in props:
+        if cle.lower() in ["code_iris", "dcomiris", "codeiris", "iris", "id"]:
+            code = str(props[cle])
+            break
+    if code is None:
+        code = "IRIS_" + str(i + 1).zfill(4)
 
-    liste_iris = []   # un element par IRIS : (iris_id, polygones, boite englobante)
-    lignes_iris = []
-    for i, feat in enumerate(features):
-        props = feat["properties"] or {}
+    geom = feat["geometry"]
+    polygones = [geom["coordinates"]] if geom["type"] == "Polygon" else geom["coordinates"]
+    pts = [p for poly in polygones for p in poly[0]]
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    liste_iris.append((code, polygones, (min(xs), min(ys), max(xs), max(ys))))
 
-        # on cherche un code IRIS dans les infos, sinon on en cree un
-        iris_id = None
-        for cle in props:
-            if cle.lower() in ["code_iris", "dcomiris", "codeiris", "iris", "id"]:
-                iris_id = str(props[cle])
-                break
-        if iris_id is None:
-            iris_id = "IRIS_" + str(i + 1).zfill(4)
-
-        # Polygon -> 1 polygone ; MultiPolygon -> plusieurs
-        geom = feat["geometry"]
-        if geom["type"] == "Polygon":
-            polygones = [geom["coordinates"]]
-        else:
-            polygones = geom["coordinates"]
-
-        # boite englobante (pour aller vite) et centre approximatif
-        pts = [p for poly in polygones for p in poly[0]]
-        xs = [p[0] for p in pts]
-        ys = [p[1] for p in pts]
-        boite = (min(xs), min(ys), max(xs), max(ys))
-        liste_iris.append((iris_id, polygones, boite))
-
-        ligne = dict(props)
-        ligne["iris_id"] = iris_id
-        ligne["centre_lat"] = sum(ys) / len(ys)
-        ligne["centre_lon"] = sum(xs) / len(xs)
-        lignes_iris.append(ligne)
-
-    table_iris = pd.DataFrame(lignes_iris)
-    if table_iris["centre_lon"].abs().max() > 180:
-        print("ATTENTION : le geojson n'est pas en latitude/longitude (WGS84), le rattachement sera faux")
-    table_iris.to_csv(SORTIE + "/iris_table.csv", index=False)
-
-    # pour chaque code geo, on cherche dans quel IRIS il tombe
-    for g in coords.index:
-        x = coords.loc[g, "longitude"]
-        y = coords.loc[g, "latitude"]
-        for iris_id, polygones, boite in liste_iris:
-            if x < boite[0] or x > boite[2] or y < boite[1] or y > boite[3]:
-                continue   # hors de la boite : inutile de tester
-            if any(point_dans_polygone(x, y, poly) for poly in polygones):
-                coords.loc[g, "iris_id"] = iris_id
-                break
-
-    print("Toilettes sans IRIS (hors des polygones) :", int(coords["iris_id"].isna().sum()))
+iris_des_toilettes = []
+for g, ligne in coords.iterrows():
+    x, y = ligne["longitude"], ligne["latitude"]
+    trouve = None
+    for code, polygones, boite in liste_iris:
+        if x < boite[0] or x > boite[2] or y < boite[1] or y > boite[3]:
+            continue
+        if any(point_dans_polygone(x, y, poly) for poly in polygones):
+            trouve = code
+            break
+    iris_des_toilettes.append(trouve)
+coords["code_iris"] = iris_des_toilettes
 
 # ------------------------------------------------------------------
-# 6. Panel : une ligne par code geo, une colonne par annee (1 = present, 0 = absent)
+# 5. Panel : une colonne par annee (1 = presente, 0 = absente)
 # ------------------------------------------------------------------
 df["present"] = 1
-panel = df.pivot_table(index="geo_code", columns="annee", values="present", aggfunc="max", fill_value=0)
-annees = list(panel.columns)
+annees = df.pivot_table(index="geo_code", columns="annee", values="present", aggfunc="max", fill_value=0)
+annees.columns = [str(a) for a in annees.columns]
+
+resultat = coords.join(annees).reset_index()
+resultat = resultat[["geo_code", "code_iris", "latitude", "longitude"] + list(annees.columns)]
 
 # ------------------------------------------------------------------
-# 7. Ajouts et retraits d'une annee a l'autre
+# 6. Les deux fichiers de sortie : CSV et GeoJSON (meme contenu)
 # ------------------------------------------------------------------
-lignes = []
-for avant_an, apres_an in zip(annees[:-1], annees[1:]):
-    ajoutes = panel[(panel[avant_an] == 0) & (panel[apres_an] == 1)].index
-    retires = panel[(panel[avant_an] == 1) & (panel[apres_an] == 0)].index
-    print(apres_an, ": +", len(ajoutes), "ajoutees, -", len(retires), "retirees")
-    for g in ajoutes:
-        lignes.append({"annee": apres_an, "geo_code": g, "evenement": "ajoutee"})
-    for g in retires:
-        lignes.append({"annee": apres_an, "geo_code": g, "evenement": "retiree"})
+resultat.to_csv(SORTIE + "/toilettes_paris.csv", index=False)
 
-changements = pd.DataFrame(lignes, columns=["annee", "geo_code", "evenement"])
-changements = changements.join(coords, on="geo_code")
-changements.to_csv(SORTIE + "/toilettes_ajouts_retraits.csv", index=False)
+features_sortie = []
+for ligne in resultat.to_dict("records"):
+    props = {k: v for k, v in ligne.items() if k not in ["latitude", "longitude"]}
+    features_sortie.append({
+        "type": "Feature",
+        "properties": props,
+        "geometry": {"type": "Point", "coordinates": [ligne["longitude"], ligne["latitude"]]},
+    })
+with open(SORTIE + "/toilettes_paris.geojson", "w", encoding="utf-8") as f:
+    json.dump({"type": "FeatureCollection", "features": features_sortie}, f, ensure_ascii=False, default=int)
 
-panel = panel.join(coords)
-panel.to_csv(SORTIE + "/toilettes_panel.csv")
-
-# ------------------------------------------------------------------
-# 8. Nombre de toilettes par IRIS et par annee (tous les IRIS, meme ceux sans toilettes)
-# ------------------------------------------------------------------
-if table_iris is not None:
-    df = df.join(coords["iris_id"], on="geo_code")
-    par_iris = df.groupby(["iris_id", "annee"]).size().unstack(fill_value=0)
-    par_iris = par_iris.reindex(table_iris["iris_id"].unique(), fill_value=0)
-    par_iris.to_csv(SORTIE + "/toilettes_par_iris.csv")
-
-print("Termine. Fichiers dans", SORTIE)
+print(len(resultat), "toilettes,", len(annees.columns), "annees ->", SORTIE + "/toilettes_paris.csv et .geojson")
