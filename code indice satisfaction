@@ -316,3 +316,12 @@ arrets_iris_2024["score_transport"] = arrets_iris_2024[
     colonnes_transport
 ].sum(axis=1)
 
+
+
+
+#------------------------------------------------------------------------------------------
+# EXPOSITION AU BRUIT 
+# pour le bruit je vais récuperer le taux d'habitants exposés de 2022 et l'utiliser pour toutes 
+#les années comme il est décrit comme stable par le gouvernment 
+
+
