@@ -1,6 +1,8 @@
 #pip install pandas 
-# pip install openpyxl
+#pip install openpyxl
+#pip install geopandas
 import pandas as pd
+import geopandas as gpd
 
 
 # ---------------------------------------------------------------------------
@@ -142,7 +144,175 @@ for indicateur in delinquance_normalisee.index:
 
 score_delinquance = delinquance_normalisee.mean()
 
-print("Score de délinquance de Paris :")
-print(score_delinquance)
+#print("Score de délinquance de Paris :")
+#print(score_delinquance)
 
+
+# ------------------------------------------------------------------------------------
+# ARRÊTS DE TRANSPORT 
+
+transport = pd.read_csv(
+    "data/data indice/arrets_transport.csv",
+    sep=";",
+    decimal=",",
+)
+
+
+# FILTRAGE DES ARRETS DE PARIS
+transports_paris = transport[
+    transport["ArRTown"].str.startswith("Paris ")
+].copy()
+
+
+#on veut avoir le nombre d'arrêts par carré IRIS 
+iris = gpd.read_file(
+    "data/data_rawdata/iris-contours-paris.geojson"
+)
+
+# CREATION DES POINTS GEOGRAPHIQUES DES ARRETS
+
+transports_points = gpd.GeoDataFrame(
+    transports_paris,
+    geometry=gpd.points_from_xy(
+        transports_paris["ArRXEpsg2154"],
+        transports_paris["ArRYEpsg2154"]
+    ),
+    crs="EPSG:2154"
+)
+
+# CONVERSION DANS LE MEME SYSTEME QUE LA BASE IRIS
+
+transports_points = transports_points.to_crs(iris.crs)
+
+#on extrait les années 
+# CONVERSION DES DATES DE CREATION
+
+transport["ArRCreated"] = pd.to_datetime(
+    transport["ArRCreated"],
+    utc=True
+)
+
+# ARRETS EXISTANTS FIN 2023
+arrets_2023 = transport[
+    transport["ArRCreated"] < "2024-01-01"
+].copy()
+
+# ARRETS EXISTANTS FIN 2024
+arrets_2024 = transport[
+    transport["ArRCreated"] < "2025-01-01"
+].copy()
+
+
+# nombre d'arrêts par IRIS 2023
+
+# CREATION DES POINTS GEOGRAPHIQUES DES ARRETS 2023
+
+transports_points_2023 = gpd.GeoDataFrame(
+    arrets_2023,
+    geometry=gpd.points_from_xy(
+        arrets_2023["ArRXEpsg2154"],
+        arrets_2023["ArRYEpsg2154"]
+    ),
+    crs="EPSG:2154"
+)
+
+# CONVERSION DANS LE MEME SYSTEME QUE LES IRIS
+
+transports_points_2023 = transports_points_2023.to_crs(iris.crs)
+
+# JOINTURE SPATIALE
+
+transports_iris_2023 = gpd.sjoin(
+    transports_points_2023,
+    iris[["code_iris", "nom_iris", "geometry"]],
+    how="left",
+    predicate="within"
+)
+
+# NOMBRE D'ARRETS PAR IRIS ET PAR TYPE DE TRANSPORT
+
+arrets_iris_2023 = transports_iris_2023.dropna(
+    subset=["code_iris"]
+).groupby(
+    ["code_iris", "ArRType"]
+).size().unstack(fill_value=0)
+
+# AJOUT DE TOUS LES IRIS
+
+arrets_iris_2023 = iris[["code_iris", "nom_iris"]].merge(
+    arrets_iris_2023,
+    on="code_iris",
+    how="left"
+)
+
+arrets_iris_2023 = arrets_iris_2023.fillna(0)
+
+
+#nombre d'arrets par IRIS 2024 
+# CREATION DES POINTS GEOGRAPHIQUES DES ARRETS 2023
+
+transports_points_2024 = gpd.GeoDataFrame(
+    arrets_2024,
+    geometry=gpd.points_from_xy(
+        arrets_2024["ArRXEpsg2154"],
+        arrets_2024["ArRYEpsg2154"]
+    ),
+    crs="EPSG:2154"
+)
+
+# CONVERSION DANS LE MEME SYSTEME QUE LES IRIS
+
+transports_points_2024 = transports_points_2024.to_crs(iris.crs)
+
+# JOINTURE SPATIALE
+
+transports_iris_2024 = gpd.sjoin(
+    transports_points_2024,
+    iris[["code_iris", "nom_iris", "geometry"]],
+    how="left",
+    predicate="within"
+)
+
+# NOMBRE D'ARRETS PAR IRIS ET PAR TYPE DE TRANSPORT
+
+arrets_iris_2024 = transports_iris_2024.dropna(
+    subset=["code_iris"]
+).groupby(
+    ["code_iris", "ArRType"]
+).size().unstack(fill_value=0)
+
+# AJOUT DE TOUS LES IRIS
+
+arrets_iris_2024 = iris[["code_iris", "nom_iris"]].merge(
+    arrets_iris_2024,
+    on="code_iris",
+    how="left"
+)
+
+arrets_iris_2024 = arrets_iris_2024.fillna(0)
+
+
+#création du score agrégé 
+# 2023
+
+colonnes_transport = [
+    col for col in arrets_iris_2023.columns
+    if col not in ["code_iris", "nom_iris"]
+]
+
+arrets_iris_2023["score_transport"] = arrets_iris_2023[
+    colonnes_transport
+].sum(axis=1)
+
+
+#2024 
+
+colonnes_transport = [
+    col for col in arrets_iris_2024.columns
+    if col not in ["code_iris", "nom_iris"]
+]
+
+arrets_iris_2024["score_transport"] = arrets_iris_2024[
+    colonnes_transport
+].sum(axis=1)
 
