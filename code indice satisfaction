@@ -6,12 +6,143 @@ import pandas as pd
 # ---------------------------------------------------------------------------
 # QUALITÉ DE L'AIR 
 
+qualite_air = pd.read_csv("data/data indice/qualite_air_2015_2025.csv",sep=";")
 
-qualite_air = pd.read_csv(
-    "data/data indice/"qualité de l'air 2015-2025.csv"",
-    sep=";"
+#années de l'indice
+qualite_air_2ans = qualite_air[qualite_air["Année"].isin([2023, 2024])].copy()
+
+
+polluants = {
+    "NO2": (
+        "NO2 Fond-urbain Moyenne annuelle - Airparif",
+        "NO2 Recommandation OMS"
+    ),
+    "PM25": (
+        "PM2-5 Fond urbain Moyenne annuelle - Airparif",
+        "PM2-5 Recommandation OMS"
+    ),
+    "PM10": (
+        "PM10 Fond urbain Moyenne annuelle - Airparif",
+        "PM10 Recommandation OMS"
+    )
+}
+
+
+# Calcul des scores normalisés
+for nom, (col_concentration, col_seuil) in polluants.items():
+
+    qualite_air_2ans[f"Score_{nom}"] = (
+        100 * (
+            qualite_air_2ans[col_seuil]
+            / qualite_air_2ans[col_concentration]
+        )
+    ).clip(upper=100)
+
+# Calcul de l'indice global
+scores = [f"Score_{nom}" for nom in polluants]
+
+qualite_air_2ans["Indice_qualite_air"] = (
+    qualite_air_2ans[scores].mean(axis=1)
 )
 
-print(qualite_air.head())
-print(qualite_air.columns)
-print(qualite_air.shape)
+# Affichage
+resultat_air = qualite_air_2ans[
+    ["Année"] + scores + ["Indice_qualite_air"]
+].sort_values("Année")
+
+#print(resultat_air.to_string(index=False))
+
+
+
+
+# ------------------------------------------------------------------------------
+# DÉLINQUANCE 
+
+# 1. Importer le fichier
+delinquance = pd.read_csv(
+    "data/data indice/données délinquance",
+    sep=";",
+    decimal=",",
+    dtype={"Code_region": str}
+)
+
+# 2. Convertir l'année en entier
+delinquance["annee"] = pd.to_numeric(
+    delinquance["annee"]
+).astype(int)
+
+# 3. Sélectionner les années 2023 et 2024
+delinquance_2ans = delinquance[
+    delinquance["annee"].isin([2023, 2024])
+].copy()
+
+# 4. Sélectionner l'Île-de-France
+delinquance_idf = delinquance_2ans[
+    delinquance_2ans["Code_region"] == "11"
+].copy()
+
+
+# Indicateurs retenus
+indicateurs_retenus = [
+    "Homicides",
+    "Tentatives d'homicide",
+    "Violences physiques intrafamiliales",
+    "Violences physiques hors cadre familial",
+    "Violences sexuelles",
+    "Vols avec armes",
+    "Vols violents sans arme",
+    "Vols sans violence contre des personnes",
+    "Cambriolages de logement",
+    "Vols de véhicule",
+    "Vols dans les véhicules",
+    "Vols d'accessoires sur véhicules",
+    "Destructions et dégradations volontaires"
+]
+
+# Sélection des observations
+delinquance_selection = delinquance_idf[
+    delinquance_idf["indicateur"].isin(indicateurs_retenus)
+].copy()
+
+# On conserve uniquement les taux des indicateurs sélectionnés
+delinquance_taux = delinquance_selection[
+    ["indicateur", "annee", "taux_pour_mille"]
+].copy()
+
+# On transforme les années en colonnes
+delinquance_pivot = delinquance_taux.pivot(
+    index="indicateur",
+    columns="annee",
+    values="taux_pour_mille"
+)
+
+# On calcule l'évolution en pourcentage entre 2023 et 2024
+delinquance_pivot["Evolution_%"] = (
+    (delinquance_pivot[2024] - delinquance_pivot[2023])
+    / delinquance_pivot[2023]
+) * 100
+
+# NORMALISATION DES INDICATEURS DE SECURITE
+
+delinquance_normalisee = delinquance_pivot[[2023, 2024]].copy()
+
+for indicateur in delinquance_normalisee.index:
+    minimum = delinquance_normalisee.loc[indicateur].min()
+    maximum = delinquance_normalisee.loc[indicateur].max()
+
+    if maximum != minimum:
+        delinquance_normalisee.loc[indicateur] = (
+            (maximum - delinquance_normalisee.loc[indicateur])
+            / (maximum - minimum)
+        )
+    else:
+        delinquance_normalisee.loc[indicateur] = 0.5
+
+# CALCUL DU SCORE GLOBAL DE SECURITE
+
+score_delinquance = delinquance_normalisee.mean()
+
+print("Score de délinquance de Paris :")
+print(score_delinquance)
+
+
