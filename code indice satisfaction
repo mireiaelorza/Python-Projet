@@ -3,3 +3,15 @@
 import pandas as pd
 
 
+# ---------------------------------------------------------------------------
+# QUALITÉ DE L'AIR 
+
+
+qualite_air = pd.read_csv(
+    "data/data indice/"qualité de l'air 2015-2025.csv"",
+    sep=";"
+)
+
+print(qualite_air.head())
+print(qualite_air.columns)
+print(qualite_air.shape)
