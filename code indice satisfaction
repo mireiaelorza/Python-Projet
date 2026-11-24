@@ -3,6 +3,8 @@
 #pip install geopandas
 import pandas as pd
 import geopandas as gpd
+import zipfile
+
 
 
 # ---------------------------------------------------------------------------
@@ -324,4 +326,39 @@ arrets_iris_2024["score_transport"] = arrets_iris_2024[
 # pour le bruit je vais récuperer le taux d'habitants exposés de 2022 et l'utiliser pour toutes 
 #les années comme il est décrit comme stable par le gouvernment 
 
+#je dois utiliser une fonction que je ne connias pas car impossible d'importer le ficher en autre chose que du zip
+with zipfile.ZipFile("data/data indice/pop_iris_2022.CSV.zip", "r") as archive:
+    with archive.open("pop_iris_2022.CSV") as fichier_csv:
+        population = pd.read_csv(
+            fichier_csv,
+            sep=";",
+            dtype={
+                "IRIS": "string",
+                "COM": "string",
+                "LAB_IRIS": "string"
+            },
+            low_memory=False
+        )
 
+
+# Identifier les lignes correspondant à Paris
+paris_population = population[
+    population["COM"].str.startswith("75", na=False)
+].copy()
+
+# PREPARATION DE LA BASE DE POPULATION
+
+population_iris = paris_population[
+    ["IRIS", "COM", "TYP_IRIS", "P22_POP"]
+].copy()
+
+# Nettoyage des codes IRIS
+population_iris["IRIS"] = population_iris["IRIS"].str.strip()
+
+# Vérification du format numérique de la population
+population_iris["P22_POP"] = pd.to_numeric(
+    population_iris["P22_POP"],
+    errors="coerce"
+)
+
+print("Variables géographiques :")
