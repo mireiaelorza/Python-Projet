@@ -303,30 +303,3 @@ for annee in ANNEES:
     if annee != list(ANNEES)[-1]:
         print("\nPause de 10 minutes avant l'année suivante...")
         time.sleep(PAUSE_ENTRE_ANNEES)
-
-# ============================================================
-# 8. FICHIER D'ÉVOLUTION
-# ============================================================
-
-df_evolution = pd.DataFrame(resultats_evolution)
-
-chemin_evolution = os.path.join(
-    DOSSIER_SORTIE,
-    "evolution_toilettes_paris_2013_2026.csv"
-)
-
-df_evolution.to_csv(
-    chemin_evolution,
-    index=False,
-    encoding="utf-8"
-)
-
-envoyer_sur_s3(chemin_evolution)
-
-print("\n" + "=" * 60)
-print("EXTRACTION TERMINÉE")
-print("=" * 60)
-
-print(df_evolution)
-print(f"\nFichiers locaux : {DOSSIER_SORTIE}")
-print(f"Fichiers S3 : {DOSSIER_S3}")
