@@ -361,4 +361,173 @@ population_iris["P22_POP"] = pd.to_numeric(
     errors="coerce"
 )
 
-print("Variables géographiques :")
+# création de variable DE L'ARRONDISSEMENT
+population_iris["arrondissement"] = (
+    population_iris["COM"].str[-2:].astype(int)
+)
+
+
+
+# POPULATION TOTALE PAR ARRONDISSEMENT
+
+population_arrondissement = (
+    population_iris
+    .groupby("arrondissement")["P22_POP"]
+    .sum()
+    .reset_index()
+)
+
+population_arrondissement.columns = [
+    "arrondissement",
+    "population_arrondissement"
+]
+
+
+# POPULATION DES IRIS H PAR ARRONDISSEMENT
+
+population_H = (
+    population_iris[population_iris["TYP_IRIS"] == "H"]
+    .groupby("arrondissement")["P22_POP"]
+    .sum()
+)
+
+# CALCUL DE L'EXPOSITION AU BRUIT PAR IRIS
+
+# On conserve uniquement les IRIS résidentiels
+
+# CHARGEMENT DES DONNÉES DE BRUIT
+
+bruit = pd.read_json(
+    "data/data indice/exposition_bruit.json",
+)
+
+exposition_iris = population_iris[
+    population_iris["TYP_IRIS"] == "H"
+].copy()
+
+
+# CALCUL DE L'EXPOSITION AU BRUIT PAR IRIS
+
+# Les quatre indicateurs à calculer
+indicateurs_bruit = {
+    "lden_oms": "lden_exposition_oms",
+    "lden_vr": "lden_exposition_vr",
+    "ln_oms": "ln_exposition_oms",
+    "ln_vr": "ln_exposition_vr"
+}
+
+# On utilise uniquement les données de bruit de 2022
+bruit["annee"] = bruit["annee"].astype(str)
+
+ligne_bruit = bruit[bruit["annee"] == "2022"].iloc[0]
+
+# Calcul de la répartition pour chaque indicateur
+for indicateur, prefixe in indicateurs_bruit.items():
+
+    colonne_exposition = f"exposes_{indicateur}_2022"
+
+    exposition_iris[colonne_exposition] = 0.0
+
+    # Répartition arrondissement par arrondissement
+    for arr in range(1, 21):
+
+        iris_arr = exposition_iris[
+            exposition_iris["arrondissement"] == arr
+        ]
+
+        # En 2022, les arrondissements 1 à 4
+        # sont regroupés sous Paris Centre
+        if arr <= 4:
+
+            suffixe = "pariscentre"
+
+            population_reference = exposition_iris[
+                exposition_iris["arrondissement"].isin([1, 2, 3, 4])
+            ]["P22_POP"].sum()
+
+        else:
+
+            suffixe = f"{arr}eme"
+
+            population_reference = iris_arr["P22_POP"].sum()
+
+        nom_colonne = f"{prefixe}_{suffixe}"
+
+        personnes_exposees = pd.to_numeric(
+            ligne_bruit[nom_colonne],
+            errors="coerce"
+        )
+
+        # Répartition proportionnelle à la population
+        if population_reference > 0:
+
+            exposition_iris.loc[
+                iris_arr.index, colonne_exposition
+            ] = (
+                personnes_exposees
+                * iris_arr["P22_POP"]
+                / population_reference
+            )
+
+    # Calcul du taux d'exposition
+    colonne_taux = f"taux_{indicateur}_2022"
+
+    exposition_iris[colonne_taux] = (
+        exposition_iris[colonne_exposition]
+        / exposition_iris["P22_POP"]
+        * 100
+    )
+
+
+# PLAFONNEMENT DES TAUX D'EXPOSITION A 100 %
+
+colonnes_taux = [
+    "taux_lden_oms_2022",
+    "taux_lden_vr_2022",
+    "taux_ln_oms_2022",
+    "taux_ln_vr_2022"
+]
+
+for colonne in colonnes_taux:
+    exposition_iris[colonne] = exposition_iris[colonne].clip(upper=100)
+
+print(exposition_iris[colonnes_taux].describe())
+
+
+# MISE A JOUR DES NOMBRES DE PERSONNES EXPOSEES
+
+for indicateur in ["lden_oms", "lden_vr", "ln_oms", "ln_vr"]:
+
+    colonne_exposes = f"exposes_{indicateur}_2022"
+    colonne_taux = f"taux_{indicateur}_2022"
+
+    exposition_iris[colonne_exposes] = (
+        exposition_iris["P22_POP"]
+        * exposition_iris[colonne_taux]
+        / 100
+    )
+
+
+    # BASE FINALE EXPOSITION AU BRUIT
+
+bruit_iris = exposition_iris[
+    [
+        "IRIS",
+        "taux_lden_oms_2022",
+        "taux_lden_vr_2022",
+        "taux_ln_oms_2022",
+        "taux_ln_vr_2022"
+    ]
+].copy()
+
+
+
+
+
+# ========================================================================================
+# CRÉATION DE L'INDICE 
+# ========================================================================================
+
+
+
+
