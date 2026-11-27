@@ -1,4 +1,4 @@
-
+#pip install customtkinter tkintermapview pandas geopy
 import customtkinter as ctk
 import tkintermapview
 import pandas as pd
