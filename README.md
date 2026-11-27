@@ -4,13 +4,11 @@
 
 Deux français sur trois ont le sentiment que les toilettes publiques sont difficiles d'accès (80% en région parisienne. 76% se plaignent du « nombre insuffisant » de toilettes publiques dans leur commune ou leur agglomération. (1) 
 
-Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartier parisiens. Il inclut...
+Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartier parisiens. Il inclut la qualité de l'air (données), la délinquance (données), le nombre d'arrêts de transports (données) et le revenu médian (données). Nous avons extrait les toilettes publiques à chaque 1er janvier entre 2013 et 2026, puis nous les avons interpolé pour avoir l'évolution des toilettes publiques sur cette période. 
 
+Nous avons ensuite ... regréssion 
 
-
-
-
-
+## Résultats
 
 ## Source
 
