@@ -528,7 +528,26 @@ bruit_iris = exposition_iris[
 
 # REVENUS MEDIANS INSEE 2023
 
+# REVENUS MEDIANS PAR IRIS - INSEE 2021
 
+revenus_iris = pd.read_csv(
+    "data/data indice/nom_du_fichier.csv",
+    sep=None,
+    engine="python",
+    dtype=str
+)
+
+# Nettoyer les noms de colonnes
+revenus_iris.columns = revenus_iris.columns.str.strip()
+
+# Nettoyer les valeurs
+for col in revenus_iris.columns:
+    revenus_iris[col] = revenus_iris[col].str.strip()
+
+print(revenus_iris.head())
+print(revenus_iris.columns.tolist())
+print(revenus_iris.shape)
+print(revenus_iris.dtypes)
 
 # ========================================================================================
 # CRÉATION DE L'INDICE 
