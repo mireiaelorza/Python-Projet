@@ -526,12 +526,10 @@ bruit_iris = exposition_iris[
 # -------------------------------------------------------------------------------------
 # Revenus 
 
-# REVENUS MEDIANS INSEE 2023
-
 # REVENUS MEDIANS PAR IRIS - INSEE 2021
 
 revenus_iris = pd.read_csv(
-    "data/data indice/nom_du_fichier.csv",
+    "data/data indice/revenus_2021_IRIS.csv",
     sep=None,
     engine="python",
     dtype=str
@@ -544,10 +542,47 @@ revenus_iris.columns = revenus_iris.columns.str.strip()
 for col in revenus_iris.columns:
     revenus_iris[col] = revenus_iris[col].str.strip()
 
-print(revenus_iris.head())
-print(revenus_iris.columns.tolist())
-print(revenus_iris.shape)
-print(revenus_iris.dtypes)
+
+# EXTRACTION DES IRIS DE PARIS
+
+revenus_paris = revenus_iris[
+    revenus_iris["IRIS"].str.startswith("751", na=False)
+].copy()
+
+
+# CONVERSION DU REVENU MEDIAN
+
+revenus_paris["revenu_median_2021"] = pd.to_numeric(
+    revenus_paris["DISP_MED21"],
+    errors="coerce"
+)
+
+# CONVERSION DU REVENU MEDIAN EN NUMERIQUE
+
+revenus_paris["revenu_median_2021"] = pd.to_numeric(
+    revenus_paris["DISP_MED21"].str.replace(",", ".", regex=False),
+    errors="coerce"
+)
+
+
+# SELECTION DES IRIS DE TYPE H
+
+population_h = population_iris[
+    population_iris["TYP_IRIS"] == "H"
+][["IRIS"]].copy()
+
+
+# JOINTURE AVEC LES REVENUS
+
+revenus_h = population_h.merge(
+    revenus_paris[["IRIS", "revenu_median_2021"]],
+    on="IRIS",
+    how="left",
+    validate="one_to_one",
+    indicator=True
+)
+
+
 
 # ========================================================================================
 # CRÉATION DE L'INDICE 
