@@ -10,6 +10,6 @@ Nous avons ensuite ... regréssion
 
 ## Résultats
 
-## Source
+## Sources
 
 (1) « Étude Ifop pour Diogène-France.fr réalisée par questionnaire auto-administré en ligne du 9 au 12 avril 2021 auprès d’un échantillon de 1010 personnes, de la population française âgée de 18 ans et plus résidant en France métropolitaine »
