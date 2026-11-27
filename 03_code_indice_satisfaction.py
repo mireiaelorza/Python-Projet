@@ -582,12 +582,214 @@ revenus_h = population_h.merge(
     indicator=True
 )
 
+# AJOUT DE LA POPULATION ET DE L'ARRONDISSEMENT
+
+revenus_h = revenus_h.merge(
+    population_iris[["IRIS", "P22_POP", "arrondissement"]],
+    on="IRIS",
+    how="left",
+    validate="one_to_one"
+)
+
+# CONVERSION DE LA POPULATION EN NUMERIQUE
+
+revenus_h["P22_POP"] = pd.to_numeric(
+    revenus_h["P22_POP"],
+    errors="coerce"
+)
+
+
+# NORMALISATION DES REVENUS A L'ECHELLE DES IRIS
+
+# On conserve le revenu médian propre à chaque IRIS
+revenus_h["score_revenus"] = (
+    100 * (
+        revenus_h["revenu_median_2021"]
+        - revenus_h["revenu_median_2021"].min()
+    ) / (
+        revenus_h["revenu_median_2021"].max()
+        - revenus_h["revenu_median_2021"].min()
+    )
+)
+
+# BASE FINALE DU SCORE DE REVENUS PAR IRIS
+
+score_revenus_iris = revenus_h[
+    ["IRIS", "score_revenus"]
+].copy()
+
+
+
+
+
+# ==========================================================================================
+# CALCUL DE L'INDICE FINAL 
+# ==========================================================================================
+
+
 
 
 # ========================================================================================
-# CRÉATION DE L'INDICE 
+# CREATION DE L'INDICE SYNTHETIQUE
 # ========================================================================================
 
+# 1. BASE DE DEPART : IRIS RESIDENTIELS
+
+indice_iris = population_iris[
+    population_iris["TYP_IRIS"] == "H"
+][["IRIS", "P22_POP", "arrondissement"]].copy()
+
+# Création des observations 2023 et 2024
+indice_iris = pd.concat(
+    [
+        indice_iris.assign(annee=2023),
+        indice_iris.assign(annee=2024)
+    ],
+    ignore_index=True
+)
+
+
+# 2. QUALITE DE L'AIR
+
+score_air = qualite_air_2ans[
+    ["Année", "Indice_qualite_air"]
+].rename(columns={
+    "Année": "annee",
+    "Indice_qualite_air": "score_air"
+})
+
+indice_iris = indice_iris.merge(
+    score_air,
+    on="annee",
+    how="left"
+)
+
+
+# 3. SECURITE
+
+score_securite = (
+    score_delinquance * 100
+).rename("score_securite").rename_axis("annee").reset_index()
+
+indice_iris = indice_iris.merge(
+    score_securite,
+    on="annee",
+    how="left"
+)
+
+
+# 4. TRANSPORT
+
+transport_iris = pd.concat(
+    [
+        arrets_iris_2023[["code_iris", "score_transport"]].assign(annee=2023),
+        arrets_iris_2024[["code_iris", "score_transport"]].assign(annee=2024)
+    ],
+    ignore_index=True
+)
+
+transport_iris = transport_iris.rename(
+    columns={"code_iris": "IRIS"}
+)
+
+# Normalisation commune aux deux années
+minimum = transport_iris["score_transport"].min()
+maximum = transport_iris["score_transport"].max()
+
+if maximum != minimum:
+    transport_iris["score_transport"] = (
+        100 * (
+            transport_iris["score_transport"] - minimum
+        ) / (maximum - minimum)
+    )
+else:
+    transport_iris["score_transport"] = 50
+
+indice_iris = indice_iris.merge(
+    transport_iris,
+    on=["IRIS", "annee"],
+    how="left"
+)
+
+
+# 5. BRUIT
+
+# Inversion des taux d'exposition
+# 100 = meilleure situation
+
+for colonne in colonnes_taux:
+    bruit_iris[colonne.replace("taux_", "score_").replace("_2022", "")] = (
+        100 - bruit_iris[colonne]
+    )
+
+colonnes_scores_bruit = [
+    "score_lden_oms",
+    "score_lden_vr",
+    "score_ln_oms",
+    "score_ln_vr"
+]
+
+bruit_iris["score_bruit"] = (
+    bruit_iris[colonnes_scores_bruit].mean(axis=1)
+)
+
+indice_iris = indice_iris.merge(
+    bruit_iris[["IRIS", "score_bruit"]],
+    on="IRIS",
+    how="left"
+)
+
+
+# 6. REVENUS
+
+indice_iris = indice_iris.merge(
+    score_revenus_iris,
+    on="IRIS",
+    how="left"
+)
+
+
+# 7. CALCUL DE L'INDICE SYNTHETIQUE
+
+dimensions = [
+    "score_air",
+    "score_securite",
+    "score_transport",
+    "score_bruit",
+    "score_revenus"
+]
+
+# Vérification de la disponibilité des cinq dimensions
+indice_iris["nombre_dimensions_valides"] = (
+    indice_iris[dimensions].notna().sum(axis=1)
+)
+
+# Pondération égale : 20 % par dimension
+indice_iris["indice_synthetique"] = (
+    indice_iris[dimensions].mean(axis=1)
+    .where(indice_iris["nombre_dimensions_valides"] == 5)
+)
+
+
+# 8. VERIFICATIONS
+
+
+print("\nStatistiques de l'indice synthétique :")
+print(
+    indice_iris.groupby("annee")["indice_synthetique"].describe()
+)
+
+print(indice_iris.head())
 
 
 
+# EXPORT DE L'INDICE SYNTHETIQUE EN CSV
+#pareil pour l'exportation, je ne connais pas la fonction 
+indice_iris.to_csv(
+    "data/data_processed/indice_satisfaction_2023_2024.csv",
+    index=False,
+    sep=";",
+    encoding="utf-8-sig"
+)
+
+print("Indice de satisfaction exporté avec succès !")
