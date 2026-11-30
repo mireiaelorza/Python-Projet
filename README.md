@@ -13,9 +13,14 @@ Enfin, nous avons utilisé une régression linéaire pour étudier la relation e
 ## Sources
 
 (1) « Étude Ifop pour Diogène-France.fr réalisée par questionnaire auto-administré en ligne du 9 au 12 avril 2021 auprès d’un échantillon de 1010 personnes, de la population française âgée de 18 ans et plus résidant en France métropolitaine »
+
 (2) Jeu de données - Installations industrielles rejetant des polluants (2025, May 14) https://www.georisques.gouv.fr/donnees/bases-de-donnees/installations-industrielles-rejetant-des-polluants
+
 (3) Jeu de données - Bases statistiques communales, départementales et régionales de la délinquance enregistrée par la police et la gendarmerie nationales  | data.gouv.fr. (2026, July 9). data.gouv.fr. https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales
+
 (4) Jeu de données - Référentiel des arrêts. (2026, November 30). https://data.iledefrance-mobilites.fr/explore/dataset/arrets/information
+
 (5) Jeu de données - Carte de bruit. BruitParis (2023) https://www.bruitparif.fr/pages/En-tete/800%20Le%20bruit%20en%20%C3%8Ele-de-France/300%20carto-air-bruit-en-idf/600%20Opendata%20air-bruit/Couches%20SIG%20air-bruit%202024_9_classes.zip
+
 (6) Jeu de données - Indicateurs sur les revenus et la pauvreté au niveau local. Insee. (n.d.). https://www.insee.fr/fr/statistiques/8984752
 
