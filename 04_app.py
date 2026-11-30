@@ -1,87 +1,36 @@
+import math, webbrowser
 import pandas as pd
 import folium
 from geopy.geocoders import Nominatim
-from geopy.distance import geodesic
-import webbrowser
 
-# 1. Charger les données
-df = pd.read_csv(
-    "data/data_rawdata/toilettes_paris_csv/toilettes_paris_2026.csv"
-)
-
-# 2. Nettoyer les toilettes payantes
-def est_gratuit(fee):
-    fee = str(fee).strip().lower().replace(",", ".")
-
-    if fee in ["yes", "oui"]:
-        return False
-
-    # Supprimer les montants (ex : 0.50, 1€, 2 euros)
-    if any(char.isdigit() for char in fee):
-        return False
-
-    return fee in ["no", "non", "", "nan", "none"]
-
-df = df[df["fee"].apply(est_gratuit)].copy()
-
-# 3. Supprimer les coordonnées manquantes
-df["latitude"] = pd.to_numeric(df["latitude"], errors="coerce")
-df["longitude"] = pd.to_numeric(df["longitude"], errors="coerce")
+# 1. Charger et nettoyer : gratuit (fee vide ou "no") et coordonnées présentes
+df = pd.read_csv("data/data_rawdata/toilettes_paris_csv/toilettes_paris_2026.csv")
+df = df[df["fee"].fillna("").str.lower().str.strip().isin(["", "no", "non"])]
+for c in ["latitude", "longitude"]:
+    df[c] = pd.to_numeric(df[c], errors="coerce")
 df = df.dropna(subset=["latitude", "longitude"])
 
-# 4. Demander l'adresse de l'utilisateur
+# 2. Adresse de l'utilisateur
 adresse = input("Entrez votre adresse : ")
+loc = Nominatim(user_agent="toilettes_paris").geocode(adresse + ", Paris, France")
+if loc is None:
+    raise SystemExit("Adresse introuvable.")
+lat0, lon0 = loc.latitude, loc.longitude
 
-geolocator = Nominatim(user_agent="toilettes_paris")
-location = geolocator.geocode(adresse + ", Paris, France")
+# 3. Distance approchée en mètres (suffisante à l'échelle de Paris)
+cos_lat = math.cos(math.radians(lat0))
+df["distance"] = ((df["latitude"] - lat0) ** 2
+                  + ((df["longitude"] - lon0) * cos_lat) ** 2) ** 0.5 * 111000
 
-if location is None:
-    print("Adresse introuvable.")
-    exit()
+# 4. Toilette la plus proche
+t = df.loc[df["distance"].idxmin()]
+print(f"\nToilette gratuite la plus proche : {round(t['distance'])} m")
+print("Opérateur :", t.get("operator"))
 
-user_position = (location.latitude, location.longitude)
-
-# 5. Calculer la distance pour chaque toilette
-df["distance"] = df.apply(
-    lambda row: geodesic(
-        user_position,
-        (row["latitude"], row["longitude"])
-    ).meters,
-    axis=1
-)
-
-# 6. Trouver la toilette la plus proche
-toilette = df.loc[df["distance"].idxmin()]
-
-print("\nToilette gratuite la plus proche :")
-print("Distance :", round(toilette["distance"]), "mètres")
-print("Opérateur :", toilette["operator"])
-
-# 7. Créer la carte
-carte = folium.Map(
-    location=user_position,
-    zoom_start=16
-)
-
-# Position de l'utilisateur
-folium.Marker(
-    user_position,
-    popup="Votre position",
-    icon=folium.Icon(color="blue")
-).add_to(carte)
-
-# Position de la toilette
-toilet_position = (
-    toilette["latitude"],
-    toilette["longitude"]
-)
-
-folium.Marker(
-    toilet_position,
-    popup="Toilettes gratuites les plus proches",
-    icon=folium.Icon(color="green")
-).add_to(carte)
-
-# 8. Enregistrer et ouvrir la carte
+# 5. Carte
+carte = folium.Map(location=(lat0, lon0), zoom_start=16)
+folium.Marker((lat0, lon0), popup="Votre position", icon=folium.Icon(color="blue")).add_to(carte)
+folium.Marker((t["latitude"], t["longitude"]), popup="Toilettes gratuites les plus proches",
+              icon=folium.Icon(color="green")).add_to(carte)
 carte.save("carte_toilettes.html")
 webbrowser.open("carte_toilettes.html")
