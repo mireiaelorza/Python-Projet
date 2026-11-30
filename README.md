@@ -1,15 +1,21 @@
-# Étude de l’impact de l’installation de toilettes publique sur le bien être des Parisiens à l'échelle de leur quartier (IRIS)
+# Étude de l’impact de l’installation de toilettes publiques sur le bien-être des Parisiens à l'échelle de leur quartier (IRIS)
 
 ## Introduction
 
-Deux français sur trois ont le sentiment que les toilettes publiques sont difficiles d'accès (80% en région parisienne. 76% se plaignent du « nombre insuffisant » de toilettes publiques dans leur commune ou leur agglomération. (1) 
+Deux Français sur trois ont le sentiment que les toilettes publiques sont difficiles d'accès (80% en région parisienne). 76% se plaignent du « nombre insuffisant » de toilettes publiques dans leur commune ou leur agglomération. (1) 
 
-Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartier parisiens. Il inclut la qualité de l'air (données), la délinquance (données), le nombre d'arrêts de transports (données), l'exposition au bruit (données) et le revenu médian (données). Nous avons extrait les toilettes publiques à chaque 1er janvier entre 2013 et 2026, puis nous les avons interpolé pour avoir l'évolution des toilettes publiques sur cette période. 
+Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartiers parisiens. Il inclut cinq dimensions, pondérées de manière égale : la qualité de l'air (données Géorisques (2)), la sécurité, mesurée à partir des données de délinquance (SSMSI (3)), l'accessibilité des transports en commun, mesurée par le nombre d'arrêts (Île-de-France Mobilités (4)), l'exposition au bruit (CEREMA (5)) et le revenu médian (INSEE, Filosofi (6)). Chaque dimension fait l'objet d'un score normalisé, permettant leur agrégation au sein d'un indice unique et facilitant la comparaison entre quartiers. Nous avons extrait les toilettes publiques à chaque 1er janvier entre 2013 et 2026, puis nous les avons interpolées pour avoir l'évolution des toilettes publiques sur cette période. 
 
-Nous avons ensuite ... regréssion 
+Enfin, nous avons utilisé une régression linéaire pour étudier la relation entre le nombre de toilettes publiques et l'indice synthétique de satisfaction. L'objectif est de déterminer si les quartiers qui ont plus de toilettes publiques présentent également un niveau de satisfaction plus élevé, toutes choses égales par ailleurs.
 
 ## Résultats
 
 ## Sources
 
 (1) « Étude Ifop pour Diogène-France.fr réalisée par questionnaire auto-administré en ligne du 9 au 12 avril 2021 auprès d’un échantillon de 1010 personnes, de la population française âgée de 18 ans et plus résidant en France métropolitaine »
+(2) Jeu de données - Installations industrielles rejetant des polluants (2025, May 14) https://www.georisques.gouv.fr/donnees/bases-de-donnees/installations-industrielles-rejetant-des-polluants
+(3) Jeu de données - Bases statistiques communales, départementales et régionales de la délinquance enregistrée par la police et la gendarmerie nationales  | data.gouv.fr. (2026, July 9). data.gouv.fr. https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales
+(4) Jeu de données - Référentiel des arrêts. (2026, November 30). https://data.iledefrance-mobilites.fr/explore/dataset/arrets/information
+(5) Jeu de données - Carte de bruit. BruitParis (2023) https://www.bruitparif.fr/pages/En-tete/800%20Le%20bruit%20en%20%C3%8Ele-de-France/300%20carto-air-bruit-en-idf/600%20Opendata%20air-bruit/Couches%20SIG%20air-bruit%202024_9_classes.zip
+(6) Jeu de données - Indicateurs sur les revenus et la pauvreté au niveau local. Insee. (n.d.). https://www.insee.fr/fr/statistiques/8984752
+
