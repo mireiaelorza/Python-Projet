@@ -4,7 +4,7 @@
 
 Deux Français sur trois ont le sentiment que les toilettes publiques sont difficiles d'accès (80% en région parisienne). 76% se plaignent du « nombre insuffisant » de toilettes publiques dans leur commune ou leur agglomération. (1) 
 
-Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartiers parisiens. Il inclut cinq dimensions, pondérées de manière égale : la qualité de l'air (données Géorisques (2)), la sécurité, mesurée à partir des données de délinquance (SSMSI (3)), l'accessibilité des transports en commun, mesurée par le nombre d'arrêts (Île-de-France Mobilités (4)), l'exposition au bruit (CEREMA (5)) et le revenu médian (INSEE, Filosofi (6)). Chaque dimension fait l'objet d'un score normalisé, permettant leur agrégation au sein d'un indice unique et facilitant la comparaison entre quartiers. Nous avons extrait les toilettes publiques sur Open Street Map (6) à chaque 1er janvier entre 2013 et 2026, puis nous les avons fusionnées pour connaître l'évolution des toilettes publiques sur cette période. 
+Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartiers parisiens. Il inclut cinq dimensions, pondérées de manière égale : la qualité de l'air (données Géorisques (2)), la sécurité, mesurée à partir des données de délinquance (SSMSI (3)), l'accessibilité des transports en commun, mesurée par le nombre d'arrêts (Île-de-France Mobilités (4)), l'exposition au bruit (CEREMA (5)) et le revenu médian (INSEE, Filosofi (6)). Chaque dimension fait l'objet d'un score normalisé, permettant leur agrégation au sein d'un indice unique et facilitant la comparaison entre quartiers. Nous avons extrait les toilettes publiques sur Open Street Map (7) à chaque 1er janvier entre 2013 et 2026, puis nous les avons fusionnées pour connaître l'évolution des toilettes publiques sur cette période. 
 
 Enfin, nous avons utilisé une régression linéaire pour étudier la relation entre le nombre de toilettes publiques et l'indice synthétique de satisfaction. L'objectif est de déterminer si les quartiers qui ont plus de toilettes publiques présentent également un niveau de satisfaction plus élevé, toutes choses égales par ailleurs.
 
@@ -25,7 +25,6 @@ Dans l'hypothèse que la proximité des toilettes publiques rende réellement le
 
 (5) Jeu de données - Carte de bruit. BruitParis (2023) https://www.bruitparif.fr/pages/En-tete/800%20Le%20bruit%20en%20%C3%8Ele-de-France/300%20carto-air-bruit-en-idf/600%20Opendata%20air-bruit/Couches%20SIG%20air-bruit%202024_9_classes.zip
 
-(6) Open Street Map https://www.openstreetmap.org
-
 (6) Jeu de données - Indicateurs sur les revenus et la pauvreté au niveau local. Insee. (n.d.). https://www.insee.fr/fr/statistiques/8984752
 
+(7) Open Street Map https://www.openstreetmap.org
