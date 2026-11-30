@@ -204,4 +204,34 @@ fig.update_layout(
     showlegend=False
 )
 
-fig.show()
+#fig.show()
+
+
+
+# Boxplot comparatif de l'indice de satisfaction
+
+fig = px.box(
+    df,
+    x="annee",
+    y="indice_synthetique",
+    color="annee",
+    points="outliers",
+    hover_data=["IRIS"],
+    title="Distribution de l'indice de satisfaction par année",
+    labels={
+        "annee": "Année",
+        "indice_synthetique": "Indice synthétique de satisfaction"
+    }
+)
+
+fig.update_layout(
+    title_x=0.5,
+    template="plotly_white",
+    showlegend=False
+)
+
+#fig.show()
+
+
+
+
