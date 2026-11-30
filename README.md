@@ -15,7 +15,7 @@ Les régressions linéaires pour 2023 et 2024 ne mettent pas en évidence de rel
 
 Par ailleurs, les coefficients de détermination (R²) sont particulièrement faibles : 0,005 en 2023 et 0,003 en 2024. Le nombre de toilettes publiques explique donc une part infime des variations de l'indice synthétique.
 
-En conclusion, notre analyse ne permet malheureusement pas d'établir de lien statistique significatif entre le nombre de toilettes publiques et la qualité de vie mesurée par notre indice à l'échelle des IRIS parisiens. Ce résultat suggère que la qualité de vie dans un quartier dépend de nombreux autres facteurs et semble refléter l'usage de plus en plus courant des toilettes dites "privées" (chez les habitants, bars, restaurants...) ainsi que les rejets des sanitaires publics.
+En conclusion, notre analyse ne permet malheureusement pas d'établir de lien statistique significatif entre le nombre de toilettes publiques et la qualité de vie mesurée par notre indice à l'échelle des IRIS parisiens. Ce résultat suggère que la qualité de vie dans un quartier dépend de nombreux autres facteurs et semble refléter l'usage de plus en plus courant des toilettes dites "privées" (chez les habitants, bars, restaurants...) non prises en compte dans notre modèle ainsi que les rejets des sanitaires publics.
 
 ## Extension 
 Dans l'hypothèse que la proximité des toilettes publiques rende réellement les Parisiens heureux, il nous a semblé important de les équiper d'outils leur permettant d'y accéder, peu importe où ils se trouvent. Pour cela, nous avons développé un code qui demande à l'usager son adresse et qui retourne le toilette le plus proche sur une carte html.
