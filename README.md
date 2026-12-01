@@ -20,7 +20,7 @@ Furthermore, the coefficients of determination (R²) are particularly low: 0.005
 
 In conclusion, our analysis unfortunately does not establish a statistically significant relationship between the number of public toilets and quality of life, as measured by our index at the Parisian IRIS level. This result suggests that neighbourhood quality of life depends on many other factors. It may also reflect the increasingly common use of so-called “private” toilets (in residents’ homes, bars, restaurants, etc.), which are not accounted for in our model, as well as the potential misuse of public toilet facilities.
 
-<img width="2970" height="1432" alt="image" src="https://github.com/user-attachments/assets/4feae342-b8ea-4e9b-a603-71ae40f45aeb" />
+<img width="1678" height="909" alt="relation-between-public-toilets-and-sati" src="https://github.com/user-attachments/assets/1a78e3bb-fa24-4b81-8d1f-98daa52424a0" />
 
 
 ## Extension 
