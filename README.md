@@ -1,40 +1,50 @@
-# Étude de l’impact de l’installation de toilettes publiques sur le bien-être des Parisiens à l'échelle de leur quartier (IRIS)
+# Studying the Impact of Public Toilet Installations on Parisians’ Well-Being at the Neighbourhood Level (IRIS)
 
 ## Introduction
 
-Deux Français sur trois ont le sentiment que les toilettes publiques sont difficiles d'accès (80% en région parisienne). 76% se plaignent du « nombre insuffisant » de toilettes publiques dans leur commune ou leur agglomération. (1) 
+Two out of three French people feel that public toilets are difficult to access (80% in the Paris region). Furthermore, 76% complain about the “insufficient number” of public toilets in their municipality or urban area (1).
 
-Face à cette problématique, nous avons construit un indice de satisfaction à l'échelle des quartiers parisiens. Il inclut cinq dimensions, pondérées de manière égale : la qualité de l'air (données Géorisques (2)), la sécurité, mesurée à partir des données de délinquance (SSMSI (3)), l'accessibilité des transports en commun, mesurée par le nombre d'arrêts (Île-de-France Mobilités (4)), l'exposition au bruit (CEREMA (5)) et le revenu médian (INSEE, Filosofi (6)). Chaque dimension fait l'objet d'un score normalisé, permettant leur agrégation au sein d'un indice unique et facilitant la comparaison entre quartiers. Nous avons extrait les toilettes publiques sur Open Street Map (7) à chaque 1er janvier entre 2013 et 2026, puis nous les avons fusionnées pour connaître l'évolution des toilettes publiques sur cette période. 
+To address this issue, we developed a neighbourhood-level satisfaction index for Paris. It incorporates five dimensions, each assigned an equal weight: air quality (Géorisques data (2)), safety, measured using crime statistics (SSMSI (3)), public transport accessibility, measured by the number of stops (Île-de-France Mobilités (4)), noise exposure (CEREMA (5)), and median income (INSEE, Filosofi (6)). Each dimension is converted into a normalised score, allowing them to be combined into a single index and facilitating comparisons between neighbourhoods.
 
-Enfin, nous avons utilisé une régression linéaire pour étudier la relation entre le nombre de toilettes publiques et l'indice synthétique de satisfaction. L'objectif est de déterminer si les quartiers qui ont plus de toilettes publiques présentent également un niveau de satisfaction plus élevé, toutes choses égales par ailleurs.
+We extracted public toilet locations from OpenStreetMap (7) for each January 1st between 2013 and 2026, and combined these datasets to track changes in the number and distribution of public toilets over this period.
 
-## Résultats
-La base de régression finale comprend 772 observations, correspondant à 386 IRIS observés sur deux années (2023 et 2024). L'indice synthétique de satisfaction présente une moyenne de 42,79 sur 100, avec une dispersion de 4,92 points entre les quartiers. Le nombre de toilettes publiques est quant à lui de 1,32 par IRIS en moyenne, avec des disparités importantes entre quartiers (de 0 à 11 toilettes).
+Finally, we used linear regression to examine the relationship between the number of public toilets and the synthetic satisfaction index. Our objective was to determine whether neighbourhoods with more public toilets also tend to have higher levels of satisfaction, all else being equal.
 
-Les régressions linéaires pour 2023 et 2024 ne mettent pas en évidence de relation statistiquement significative entre le nombre de toilettes publiques et l'indice de satisfaction. En 2023, le coefficient associé au nombre de toilettes est de -0,23 (p-value = 0,227), contre -0,17 en 2024 (p-value = 0,341). Dans les deux cas, les coefficients sont négatifs, mais leur effet n'est pas statistiquement significatif.
+## Results
 
-Par ailleurs, les coefficients de détermination (R²) sont particulièrement faibles : 0,005 en 2023 et 0,003 en 2024. Le nombre de toilettes publiques explique donc une part infime des variations de l'indice synthétique.
+The final regression dataset contains 772 observations, corresponding to 386 IRIS areas observed over two years (2023 and 2024). The synthetic satisfaction index has an average score of 42.79 out of 100, with a standard deviation of 4.92 points across neighbourhoods. The average number of public toilets is 1.32 per IRIS area, with substantial disparities between neighbourhoods, ranging from 0 to 11 toilets.
 
-En conclusion, notre analyse ne permet malheureusement pas d'établir de lien statistique significatif entre le nombre de toilettes publiques et la qualité de vie mesurée par notre indice à l'échelle des IRIS parisiens. Ce résultat suggère que la qualité de vie dans un quartier dépend de nombreux autres facteurs et semble refléter l'usage de plus en plus courant des toilettes dites "privées" (chez les habitants, bars, restaurants...) non prises en compte dans notre modèle ainsi que les rejets des sanitaires publics.
+The linear regressions conducted separately for 2023 and 2024 do not reveal any statistically significant relationship between the number of public toilets and the satisfaction index. In 2023, the coefficient associated with the number of toilets is -0.23 (p-value = 0.227), compared with -0.17 in 2024 (p-value = 0.341). In both cases, the coefficients are negative, but the estimated effects are not statistically significant.
+
+Furthermore, the coefficients of determination (R²) are particularly low: 0.005 in 2023 and 0.003 in 2024. The number of public toilets therefore explains only a very small proportion of the variation in the synthetic satisfaction index.
+
+In conclusion, our analysis unfortunately does not establish a statistically significant relationship between the number of public toilets and quality of life, as measured by our index at the Parisian IRIS level. This result suggests that neighbourhood quality of life depends on many other factors. It may also reflect the increasingly common use of so-called “private” toilets (in residents’ homes, bars, restaurants, etc.), which are not accounted for in our model, as well as the potential misuse of public toilet facilities.
 
 <img width="2970" height="1432" alt="image" src="https://github.com/user-attachments/assets/4feae342-b8ea-4e9b-a603-71ae40f45aeb" />
 
 
 ## Extension 
-Dans l'hypothèse que la proximité des toilettes publiques rende réellement les Parisiens heureux, il nous a semblé important de les équiper d'outils leur permettant d'y accéder, peu importe où ils se trouvent. Pour cela, nous avons développé un code qui demande à l'usager son adresse et qui retourne le toilette le plus proche sur une carte html.
+
+Assuming that being close to public toilets can genuinely improve Parisians’ well-being, we considered it important to develop a tool that would allow residents to locate the nearest facility wherever they are. To this end, we developed a Python script that asks users to enter their address and displays the nearest public toilet on an interactive HTML map.
 
 ## Sources
 
-(1) « Étude Ifop pour Diogène-France.fr réalisée par questionnaire auto-administré en ligne du 9 au 12 avril 2021 auprès d’un échantillon de 1010 personnes, de la population française âgée de 18 ans et plus résidant en France métropolitaine »
+(1) “Study conducted by Ifop for Diogène-France.fr through an online self-administered questionnaire from 9 to 12 April 2021, among a sample of 1,010 people aged 18 and over living in metropolitan France.”
 
-(2) Jeu de données - Installations industrielles rejetant des polluants (2025, May 14) https://www.georisques.gouv.fr/donnees/bases-de-donnees/installations-industrielles-rejetant-des-polluants
+(2) Dataset – Industrial facilities releasing pollutants (14 May 2025). Géorisques.
+https://www.georisques.gouv.fr/donnees/bases-de-donnees/installations-industrielles-rejetant-des-polluants
 
-(3) Jeu de données - Bases statistiques communales, départementales et régionales de la délinquance enregistrée par la police et la gendarmerie nationales  | data.gouv.fr. (2026, July 9). data.gouv.fr. https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales
+(3) Dataset – Statistical databases on recorded crime at the municipal, departmental and regional levels, collected by the French National Police and Gendarmerie. data.gouv.fr (9 July 2026).
+https://www.data.gouv.fr/datasets/bases-statistiques-communale-departementale-et-regionale-de-la-delinquance-enregistree-par-la-police-et-la-gendarmerie-nationales
 
-(4) Jeu de données - Référentiel des arrêts. (2026, November 30). https://data.iledefrance-mobilites.fr/explore/dataset/arrets/information
+(4) Dataset – Public Transport Stops Reference Database (30 November 2026). Île-de-France Mobilités.
+https://data.iledefrance-mobilites.fr/explore/dataset/arrets/information
 
-(5) Jeu de données - Carte de bruit. BruitParis (2023) https://www.bruitparif.fr/pages/En-tete/800%20Le%20bruit%20en%20%C3%8Ele-de-France/300%20carto-air-bruit-en-idf/600%20Opendata%20air-bruit/Couches%20SIG%20air-bruit%202024_9_classes.zip
+(5) Dataset – Noise Map. Bruitparif (2023).
+https://www.bruitparif.fr/pages/En-tete/800%20Le%20bruit%20en%20%C3%8Ele-de-France/300%20carto-air-bruit-en-idf/600%20Opendata%20air-bruit/Couches%20SIG%20air-bruit%202024_9_classes.zip
 
-(6) Jeu de données - Indicateurs sur les revenus et la pauvreté au niveau local. Insee. (n.d.). https://www.insee.fr/fr/statistiques/8984752
+(6) Dataset – Indicators on Income and Poverty at the Local Level. INSEE. (n.d.).
+https://www.insee.fr/fr/statistiques/8984752
 
-(7) Open Street Map https://www.openstreetmap.org
+(7) OpenStreetMap.
+https://www.openstreetmap.org
