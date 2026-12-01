@@ -17,6 +17,9 @@ Par ailleurs, les coefficients de détermination (R²) sont particulièrement fa
 
 En conclusion, notre analyse ne permet malheureusement pas d'établir de lien statistique significatif entre le nombre de toilettes publiques et la qualité de vie mesurée par notre indice à l'échelle des IRIS parisiens. Ce résultat suggère que la qualité de vie dans un quartier dépend de nombreux autres facteurs et semble refléter l'usage de plus en plus courant des toilettes dites "privées" (chez les habitants, bars, restaurants...) non prises en compte dans notre modèle ainsi que les rejets des sanitaires publics.
 
+<img width="2970" height="1432" alt="image" src="https://github.com/user-attachments/assets/4feae342-b8ea-4e9b-a603-71ae40f45aeb" />
+
+
 ## Extension 
 Dans l'hypothèse que la proximité des toilettes publiques rende réellement les Parisiens heureux, il nous a semblé important de les équiper d'outils leur permettant d'y accéder, peu importe où ils se trouvent. Pour cela, nous avons développé un code qui demande à l'usager son adresse et qui retourne le toilette le plus proche sur une carte html.
 
