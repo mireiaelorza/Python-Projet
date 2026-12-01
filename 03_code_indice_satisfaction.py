@@ -15,75 +15,59 @@ qualite_air = pd.read_csv("data/data indice/qualite_air_2015_2025.csv",sep=";")
 #années de l'indice
 qualite_air_2ans = qualite_air[qualite_air["Année"].isin([2023, 2024])].copy()
 
-
+#selection des polluants
 polluants = {
     "NO2": (
         "NO2 Fond-urbain Moyenne annuelle - Airparif",
-        "NO2 Recommandation OMS"
-    ),
+        "NO2 Recommandation OMS"),
     "PM25": (
         "PM2-5 Fond urbain Moyenne annuelle - Airparif",
-        "PM2-5 Recommandation OMS"
-    ),
+        "PM2-5 Recommandation OMS"),
     "PM10": (
         "PM10 Fond urbain Moyenne annuelle - Airparif",
-        "PM10 Recommandation OMS"
-    )
-}
+        "PM10 Recommandation OMS")}
 
 
 # Calcul des scores normalisés
 for nom, (col_concentration, col_seuil) in polluants.items():
 
     qualite_air_2ans[f"Score_{nom}"] = (
-        100 * (
-            qualite_air_2ans[col_seuil]
-            / qualite_air_2ans[col_concentration]
-        )
-    ).clip(upper=100)
+        100 * (qualite_air_2ans[col_seuil]/ qualite_air_2ans[col_concentration])
+    ).clip(upper=100) #on limite à 100%
 
 # Calcul de l'indice global
 scores = [f"Score_{nom}" for nom in polluants]
 
 qualite_air_2ans["Indice_qualite_air"] = (
-    qualite_air_2ans[scores].mean(axis=1)
-)
+    qualite_air_2ans[scores].mean(axis=1)) # on fait la moyenne pour les 3 polluants
 
-# Affichage
+
 resultat_air = qualite_air_2ans[
-    ["Année"] + scores + ["Indice_qualite_air"]
-].sort_values("Année")
+    ["Année"] + scores + ["Indice_qualite_air"]].sort_values("Année")
 
 #print(resultat_air.to_string(index=False))
-
 
 
 
 # ------------------------------------------------------------------------------
 # DÉLINQUANCE 
 
-# 1. Importer le fichier
 delinquance = pd.read_csv(
     "data/data indice/données délinquance",
     sep=";",
     decimal=",",
-    dtype={"Code_region": str}
-)
+    dtype={"Code_region": str})
 
-# 2. Convertir l'année en entier
+#année en entier
 delinquance["annee"] = pd.to_numeric(
-    delinquance["annee"]
-).astype(int)
+    delinquance["annee"]).astype(int)
 
-# 3. Sélectionner les années 2023 et 2024
 delinquance_2ans = delinquance[
-    delinquance["annee"].isin([2023, 2024])
-].copy()
+    delinquance["annee"].isin([2023, 2024])].copy()
 
-# 4. Sélectionner l'Île-de-France
+# limite à paris
 delinquance_idf = delinquance_2ans[
-    delinquance_2ans["Code_region"] == "11"
-].copy()
+    delinquance_2ans["Code_region"] == "11"].copy()
 
 
 # Indicateurs retenus
@@ -100,33 +84,28 @@ indicateurs_retenus = [
     "Vols de véhicule",
     "Vols dans les véhicules",
     "Vols d'accessoires sur véhicules",
-    "Destructions et dégradations volontaires"
-]
+    "Destructions et dégradations volontaires"]
 
 # Sélection des observations
 delinquance_selection = delinquance_idf[
-    delinquance_idf["indicateur"].isin(indicateurs_retenus)
-].copy()
+    delinquance_idf["indicateur"].isin(indicateurs_retenus)].copy()
 
 # On conserve uniquement les taux des indicateurs sélectionnés
 delinquance_taux = delinquance_selection[
-    ["indicateur", "annee", "taux_pour_mille"]
-].copy()
+    ["indicateur", "annee", "taux_pour_mille"]].copy()
 
 # On transforme les années en colonnes
 delinquance_pivot = delinquance_taux.pivot(
     index="indicateur",
     columns="annee",
-    values="taux_pour_mille"
-)
+    values="taux_pour_mille")
 
 # On calcule l'évolution en pourcentage entre 2023 et 2024
 delinquance_pivot["Evolution_%"] = (
     (delinquance_pivot[2024] - delinquance_pivot[2023])
-    / delinquance_pivot[2023]
-) * 100
+    / delinquance_pivot[2023]) * 100
 
-# NORMALISATION DES INDICATEURS DE SECURITE
+# NORMALISATION 
 
 delinquance_normalisee = delinquance_pivot[[2023, 2024]].copy()
 
@@ -137,16 +116,13 @@ for indicateur in delinquance_normalisee.index:
     if maximum != minimum:
         delinquance_normalisee.loc[indicateur] = (
             (maximum - delinquance_normalisee.loc[indicateur])
-            / (maximum - minimum)
-        )
+            / (maximum - minimum))
     else:
         delinquance_normalisee.loc[indicateur] = 0.5
 
-# CALCUL DU SCORE GLOBAL DE SECURITE
-
+# on fait la moyenne pour tous les indicateurs
 score_delinquance = delinquance_normalisee.mean()
 
-#print("Score de délinquance de Paris :")
 #print(score_delinquance)
 
 
@@ -156,111 +132,87 @@ score_delinquance = delinquance_normalisee.mean()
 transport = pd.read_csv(
     "data/data indice/arrets_transport.csv",
     sep=";",
-    decimal=",",
-)
+    decimal=",",)
 
 
-# FILTRAGE DES ARRETS DE PARIS
+# enleve les arrêts pas a paris
 transports_paris = transport[
-    transport["ArRTown"].str.startswith("Paris ")
-].copy()
+    transport["ArRTown"].str.startswith("Paris ")].copy()
 
 
 #on veut avoir le nombre d'arrêts par carré IRIS 
 iris = gpd.read_file(
-    "data/data_rawdata/iris-contours-paris.geojson"
-)
+    "data/data_rawdata/iris-contours-paris.geojson")
 
 # CREATION DES POINTS GEOGRAPHIQUES DES ARRETS
-
-transports_points = gpd.GeoDataFrame(
+transports_points = gpd.GeoDataFrame( #transforme en geo data frame 
     transports_paris,
     geometry=gpd.points_from_xy(
-        transports_paris["ArRXEpsg2154"],
-        transports_paris["ArRYEpsg2154"]
-    ),
-    crs="EPSG:2154"
-)
+        transports_paris["ArRXEpsg2154"], #coordonnée X
+        transports_paris["ArRYEpsg2154"] #coodronnée Y
+        ),
+    crs="EPSG:2154") #Coordinate Reference System
 
 # CONVERSION DANS LE MEME SYSTEME QUE LA BASE IRIS
-
 transports_points = transports_points.to_crs(iris.crs)
 
 #on extrait les années 
 # CONVERSION DES DATES DE CREATION
-
 transport["ArRCreated"] = pd.to_datetime(
     transport["ArRCreated"],
-    utc=True
-)
+    utc=True) #Coordinated Universal Time
 
 # ARRETS EXISTANTS FIN 2023
 arrets_2023 = transport[
-    transport["ArRCreated"] < "2024-01-01"
-].copy()
+    transport["ArRCreated"] < "2024-01-01"].copy()
 
 # ARRETS EXISTANTS FIN 2024
 arrets_2024 = transport[
-    transport["ArRCreated"] < "2025-01-01"
-].copy()
+    transport["ArRCreated"] < "2025-01-01"].copy()
 
 
-# nombre d'arrêts par IRIS 2023
-
-# CREATION DES POINTS GEOGRAPHIQUES DES ARRETS 2023
-
+# CREATION DES POINTS GEOGRAPHIQUES DES ARRETS 2023 -----------------------
 transports_points_2023 = gpd.GeoDataFrame(
     arrets_2023,
     geometry=gpd.points_from_xy(
         arrets_2023["ArRXEpsg2154"],
-        arrets_2023["ArRYEpsg2154"]
-    ),
-    crs="EPSG:2154"
-)
+        arrets_2023["ArRYEpsg2154"]),
+    crs="EPSG:2154")
 
 # CONVERSION DANS LE MEME SYSTEME QUE LES IRIS
-
 transports_points_2023 = transports_points_2023.to_crs(iris.crs)
 
 # JOINTURE SPATIALE
-
 transports_iris_2023 = gpd.sjoin(
     transports_points_2023,
     iris[["code_iris", "nom_iris", "geometry"]],
     how="left",
-    predicate="within"
-)
+    predicate="within")
 
 # NOMBRE D'ARRETS PAR IRIS ET PAR TYPE DE TRANSPORT
-
 arrets_iris_2023 = transports_iris_2023.dropna(
     subset=["code_iris"]
-).groupby(
-    ["code_iris", "ArRType"]
-).size().unstack(fill_value=0)
+).groupby(["code_iris", "ArRType"]
+).size().unstack(fill_value=0) #mets sur la meme ligne bus et tram pour le meme code ARType
 
 # AJOUT DE TOUS LES IRIS
 
 arrets_iris_2023 = iris[["code_iris", "nom_iris"]].merge(
     arrets_iris_2023,
     on="code_iris",
-    how="left"
-)
+    how="left")
 
 arrets_iris_2023 = arrets_iris_2023.fillna(0)
 
 
-#nombre d'arrets par IRIS 2024 
-# CREATION DES POINTS GEOGRAPHIQUES DES ARRETS 2023
+#nombre d'arrets par IRIS 2024 ------------------------
 
 transports_points_2024 = gpd.GeoDataFrame(
     arrets_2024,
     geometry=gpd.points_from_xy(
         arrets_2024["ArRXEpsg2154"],
-        arrets_2024["ArRYEpsg2154"]
-    ),
-    crs="EPSG:2154"
-)
+        arrets_2024["ArRYEpsg2154"]),
+    crs="EPSG:2154")
 
 # CONVERSION DANS LE MEME SYSTEME QUE LES IRIS
 
@@ -272,15 +224,13 @@ transports_iris_2024 = gpd.sjoin(
     transports_points_2024,
     iris[["code_iris", "nom_iris", "geometry"]],
     how="left",
-    predicate="within"
-)
+    predicate="within")
 
 # NOMBRE D'ARRETS PAR IRIS ET PAR TYPE DE TRANSPORT
 
 arrets_iris_2024 = transports_iris_2024.dropna(
     subset=["code_iris"]
-).groupby(
-    ["code_iris", "ArRType"]
+).groupby(["code_iris", "ArRType"]
 ).size().unstack(fill_value=0)
 
 # AJOUT DE TOUS LES IRIS
@@ -288,8 +238,7 @@ arrets_iris_2024 = transports_iris_2024.dropna(
 arrets_iris_2024 = iris[["code_iris", "nom_iris"]].merge(
     arrets_iris_2024,
     on="code_iris",
-    how="left"
-)
+    how="left")
 
 arrets_iris_2024 = arrets_iris_2024.fillna(0)
 
@@ -299,24 +248,18 @@ arrets_iris_2024 = arrets_iris_2024.fillna(0)
 
 colonnes_transport = [
     col for col in arrets_iris_2023.columns
-    if col not in ["code_iris", "nom_iris"]
-]
+    if col not in ["code_iris", "nom_iris"]]
 
-arrets_iris_2023["score_transport"] = arrets_iris_2023[
-    colonnes_transport
-].sum(axis=1)
+arrets_iris_2023["score_transport"] = arrets_iris_2023[colonnes_transport].sum(axis=1)
 
 
 #2024 
 
 colonnes_transport = [
     col for col in arrets_iris_2024.columns
-    if col not in ["code_iris", "nom_iris"]
-]
+    if col not in ["code_iris", "nom_iris"]]
 
-arrets_iris_2024["score_transport"] = arrets_iris_2024[
-    colonnes_transport
-].sum(axis=1)
+arrets_iris_2024["score_transport"] = arrets_iris_2024[colonnes_transport].sum(axis=1)
 
 
 
@@ -335,22 +278,18 @@ with zipfile.ZipFile("data/data indice/pop_iris_2022.CSV.zip", "r") as archive:
             dtype={
                 "IRIS": "string",
                 "COM": "string",
-                "LAB_IRIS": "string"
-            },
-            low_memory=False
-        )
+                "LAB_IRIS": "string"},
+            low_memory=False)
 
 
 # Identifier les lignes correspondant à Paris
 paris_population = population[
-    population["COM"].str.startswith("75", na=False)
-].copy()
+    population["COM"].str.startswith("75", na=False)].copy()
 
 # PREPARATION DE LA BASE DE POPULATION
 
 population_iris = paris_population[
-    ["IRIS", "COM", "TYP_IRIS", "P22_POP"]
-].copy()
+    ["IRIS", "COM", "TYP_IRIS", "P22_POP"]].copy()
 
 # Nettoyage des codes IRIS
 population_iris["IRIS"] = population_iris["IRIS"].str.strip()
@@ -358,13 +297,11 @@ population_iris["IRIS"] = population_iris["IRIS"].str.strip()
 # Vérification du format numérique de la population
 population_iris["P22_POP"] = pd.to_numeric(
     population_iris["P22_POP"],
-    errors="coerce"
-)
+    errors="coerce")
 
 # création de variable DE L'ARRONDISSEMENT
 population_iris["arrondissement"] = (
-    population_iris["COM"].str[-2:].astype(int)
-)
+    population_iris["COM"].str[-2:].astype(int))
 
 
 
@@ -374,13 +311,11 @@ population_arrondissement = (
     population_iris
     .groupby("arrondissement")["P22_POP"]
     .sum()
-    .reset_index()
-)
+    .reset_index())
 
 population_arrondissement.columns = [
     "arrondissement",
-    "population_arrondissement"
-]
+    "population_arrondissement"]
 
 
 # POPULATION DES IRIS H PAR ARRONDISSEMENT
@@ -388,22 +323,18 @@ population_arrondissement.columns = [
 population_H = (
     population_iris[population_iris["TYP_IRIS"] == "H"]
     .groupby("arrondissement")["P22_POP"]
-    .sum()
-)
+    .sum())
 
 # CALCUL DE L'EXPOSITION AU BRUIT PAR IRIS
 
 # On conserve uniquement les IRIS résidentiels
-
 # CHARGEMENT DES DONNÉES DE BRUIT
 
 bruit = pd.read_json(
-    "data/data indice/exposition_bruit.json",
-)
+    "data/data indice/exposition_bruit.json",)
 
 exposition_iris = population_iris[
-    population_iris["TYP_IRIS"] == "H"
-].copy()
+    population_iris["TYP_IRIS"] == "H"].copy()
 
 
 # CALCUL DE L'EXPOSITION AU BRUIT PAR IRIS
@@ -413,8 +344,7 @@ indicateurs_bruit = {
     "lden_oms": "lden_exposition_oms",
     "lden_vr": "lden_exposition_vr",
     "ln_oms": "ln_exposition_oms",
-    "ln_vr": "ln_exposition_vr"
-}
+    "ln_vr": "ln_exposition_vr"}
 
 # On utilise uniquement les données de bruit de 2022
 bruit["annee"] = bruit["annee"].astype(str)
@@ -426,57 +356,43 @@ for indicateur, prefixe in indicateurs_bruit.items():
 
     colonne_exposition = f"exposes_{indicateur}_2022"
 
-    exposition_iris[colonne_exposition] = 0.0
+    exposition_iris[colonne_exposition] = 0.0 #on initialise la colonne
 
     # Répartition arrondissement par arrondissement
     for arr in range(1, 21):
 
         iris_arr = exposition_iris[
-            exposition_iris["arrondissement"] == arr
-        ]
+            exposition_iris["arrondissement"] == arr]
 
         # En 2022, les arrondissements 1 à 4
         # sont regroupés sous Paris Centre
+        #on calcule la pop totale paris centre
         if arr <= 4:
-
             suffixe = "pariscentre"
-
             population_reference = exposition_iris[
                 exposition_iris["arrondissement"].isin([1, 2, 3, 4])
             ]["P22_POP"].sum()
 
         else:
-
             suffixe = f"{arr}eme"
-
             population_reference = iris_arr["P22_POP"].sum()
 
         nom_colonne = f"{prefixe}_{suffixe}"
 
         personnes_exposees = pd.to_numeric(
             ligne_bruit[nom_colonne],
-            errors="coerce"
-        )
+            errors="coerce")
 
         # Répartition proportionnelle à la population
         if population_reference > 0:
 
             exposition_iris.loc[
-                iris_arr.index, colonne_exposition
-            ] = (
-                personnes_exposees
-                * iris_arr["P22_POP"]
-                / population_reference
-            )
+                iris_arr.index, colonne_exposition] = (personnes_exposees* iris_arr["P22_POP"]/ population_reference)
 
     # Calcul du taux d'exposition
     colonne_taux = f"taux_{indicateur}_2022"
 
-    exposition_iris[colonne_taux] = (
-        exposition_iris[colonne_exposition]
-        / exposition_iris["P22_POP"]
-        * 100
-    )
+    exposition_iris[colonne_taux] = (exposition_iris[colonne_exposition]/ exposition_iris["P22_POP"]* 100)
 
 
 # PLAFONNEMENT DES TAUX D'EXPOSITION A 100 %
@@ -491,7 +407,7 @@ colonnes_taux = [
 for colonne in colonnes_taux:
     exposition_iris[colonne] = exposition_iris[colonne].clip(upper=100)
 
-print(exposition_iris[colonnes_taux].describe())
+#print(exposition_iris[colonnes_taux].describe())
 
 
 # MISE A JOUR DES NOMBRES DE PERSONNES EXPOSEES
@@ -502,24 +418,12 @@ for indicateur in ["lden_oms", "lden_vr", "ln_oms", "ln_vr"]:
     colonne_taux = f"taux_{indicateur}_2022"
 
     exposition_iris[colonne_exposes] = (
-        exposition_iris["P22_POP"]
-        * exposition_iris[colonne_taux]
-        / 100
-    )
+        exposition_iris["P22_POP"]* exposition_iris[colonne_taux]/ 100)
 
 
-    # BASE FINALE EXPOSITION AU BRUIT
-
+# BASE FINALE EXPOSITION AU BRUIT
 bruit_iris = exposition_iris[
-    [
-        "IRIS",
-        "taux_lden_oms_2022",
-        "taux_lden_vr_2022",
-        "taux_ln_oms_2022",
-        "taux_ln_vr_2022"
-    ]
-].copy()
-
+    ["IRIS","taux_lden_oms_2022","taux_lden_vr_2022","taux_ln_oms_2022","taux_ln_vr_2022"]].copy()
 
 
 
@@ -532,92 +436,62 @@ revenus_iris = pd.read_csv(
     "data/data indice/revenus_2021_IRIS.csv",
     sep=None,
     engine="python",
-    dtype=str
-)
+    dtype=str)
 
 # Nettoyer les noms de colonnes
 revenus_iris.columns = revenus_iris.columns.str.strip()
 
 # Nettoyer les valeurs
 for col in revenus_iris.columns:
-    revenus_iris[col] = revenus_iris[col].str.strip()
+    revenus_iris[col] = revenus_iris[col].str.strip() #strip enleve les espaces inutiles
 
 
-# EXTRACTION DES IRIS DE PARIS
-
+# IRIS DE PARIS
 revenus_paris = revenus_iris[
-    revenus_iris["IRIS"].str.startswith("751", na=False)
-].copy()
-
-
-# CONVERSION DU REVENU MEDIAN
-
-revenus_paris["revenu_median_2021"] = pd.to_numeric(
-    revenus_paris["DISP_MED21"],
-    errors="coerce"
-)
+    revenus_iris["IRIS"].str.startswith("751", na=False)].copy()
+    
 
 # CONVERSION DU REVENU MEDIAN EN NUMERIQUE
-
 revenus_paris["revenu_median_2021"] = pd.to_numeric(
     revenus_paris["DISP_MED21"].str.replace(",", ".", regex=False),
-    errors="coerce"
-)
+    errors="coerce") #transforme les erreurs en NA
 
 
 # SELECTION DES IRIS DE TYPE H
-
 population_h = population_iris[
-    population_iris["TYP_IRIS"] == "H"
-][["IRIS"]].copy()
+    population_iris["TYP_IRIS"] == "H"][["IRIS"]].copy() #on prend que les iris type habitat
 
 
 # JOINTURE AVEC LES REVENUS
-
 revenus_h = population_h.merge(
     revenus_paris[["IRIS", "revenu_median_2021"]],
     on="IRIS",
     how="left",
     validate="one_to_one",
-    indicator=True
-)
+    indicator=True)
 
-# AJOUT DE LA POPULATION ET DE L'ARRONDISSEMENT
-
+# AJOUt DE LA POPULATION ET DE L'ARRONDISSEMENT
 revenus_h = revenus_h.merge(
     population_iris[["IRIS", "P22_POP", "arrondissement"]],
     on="IRIS",
     how="left",
-    validate="one_to_one"
-)
+    validate="one_to_one")
 
 # CONVERSION DE LA POPULATION EN NUMERIQUE
-
-revenus_h["P22_POP"] = pd.to_numeric(
-    revenus_h["P22_POP"],
-    errors="coerce"
-)
-
+revenus_h["P22_POP"] = pd.to_numeric(revenus_h["P22_POP"],
+    errors="coerce")
 
 # NORMALISATION DES REVENUS A L'ECHELLE DES IRIS
 
 # On conserve le revenu médian propre à chaque IRIS
 revenus_h["score_revenus"] = (
-    100 * (
-        revenus_h["revenu_median_2021"]
-        - revenus_h["revenu_median_2021"].min()
-    ) / (
-        revenus_h["revenu_median_2021"].max()
-        - revenus_h["revenu_median_2021"].min()
-    )
-)
+    100 * (revenus_h["revenu_median_2021"]- revenus_h["revenu_median_2021"].min()) / 
+    (revenus_h["revenu_median_2021"].max()- revenus_h["revenu_median_2021"].min()))
 
 # BASE FINALE DU SCORE DE REVENUS PAR IRIS
 
 score_revenus_iris = revenus_h[
-    ["IRIS", "score_revenus"]
-].copy()
-
+    ["IRIS", "score_revenus"]].copy()
 
 
 
@@ -627,152 +501,118 @@ score_revenus_iris = revenus_h[
 # ==========================================================================================
 
 
-
-
-# ========================================================================================
-# CREATION DE L'INDICE SYNTHETIQUE
-# ========================================================================================
-
-# 1. BASE DE DEPART : IRIS RESIDENTIELS
+#base départ iris 
 
 indice_iris = population_iris[
-    population_iris["TYP_IRIS"] == "H"
-][["IRIS", "P22_POP", "arrondissement"]].copy()
+    population_iris["TYP_IRIS"] == "H"][["IRIS", "P22_POP", "arrondissement"]].copy()
 
-# Création des observations 2023 et 2024
+# duplique le tableau pour avoir pour 2023 et 2024
 indice_iris = pd.concat(
-    [
-        indice_iris.assign(annee=2023),
-        indice_iris.assign(annee=2024)
-    ],
-    ignore_index=True
-)
+    [indice_iris.assign(annee=2023),indice_iris.assign(annee=2024)],
+    ignore_index=True)
 
 
-# 2. QUALITE DE L'AIR
+# QUALITE DE L'AIR
 
 score_air = qualite_air_2ans[
-    ["Année", "Indice_qualite_air"]
-].rename(columns={
-    "Année": "annee",
-    "Indice_qualite_air": "score_air"
-})
+    ["Année", "Indice_qualite_air"]].rename(columns={"Année": "annee",
+    "Indice_qualite_air": "score_air"})
 
 indice_iris = indice_iris.merge(
     score_air,
     on="annee",
-    how="left"
-)
+    how="left")
 
 
-# 3. SECURITE
+# SECURITE
 
-score_securite = (
-    score_delinquance * 100
-).rename("score_securite").rename_axis("annee").reset_index()
+score_securite = ( score_delinquance * 100).rename("score_securite").rename_axis("annee").reset_index()
 
 indice_iris = indice_iris.merge(
     score_securite,
     on="annee",
-    how="left"
-)
+    how="left")
 
 
-# 4. TRANSPORT
+# TRANSPORT
 
 transport_iris = pd.concat(
-    [
-        arrets_iris_2023[["code_iris", "score_transport"]].assign(annee=2023),
-        arrets_iris_2024[["code_iris", "score_transport"]].assign(annee=2024)
-    ],
-    ignore_index=True
-)
+    [arrets_iris_2023[["code_iris", "score_transport"]].assign(annee=2023),
+    arrets_iris_2024[["code_iris", "score_transport"]].assign(annee=2024)],
+    ignore_index=True)
 
 transport_iris = transport_iris.rename(
-    columns={"code_iris": "IRIS"}
-)
+    columns={"code_iris": "IRIS"})
 
 # Normalisation commune aux deux années
 minimum = transport_iris["score_transport"].min()
 maximum = transport_iris["score_transport"].max()
 
 if maximum != minimum:
-    transport_iris["score_transport"] = (
-        100 * (
-            transport_iris["score_transport"] - minimum
-        ) / (maximum - minimum)
-    )
+    transport_iris["score_transport"] = (100 * (transport_iris["score_transport"] - minimum) / (maximum - minimum))
 else:
     transport_iris["score_transport"] = 50
 
 indice_iris = indice_iris.merge(
     transport_iris,
     on=["IRIS", "annee"],
-    how="left"
-)
+    how="left")
 
 
-# 5. BRUIT
+# BRUIT
 
 # Inversion des taux d'exposition
-# 100 = meilleure situation
+# pour que 100 = meilleure situation
 
 for colonne in colonnes_taux:
-    bruit_iris[colonne.replace("taux_", "score_").replace("_2022", "")] = (
-        100 - bruit_iris[colonne]
-    )
+    bruit_iris[colonne.replace("taux_", "score_").replace("_2022", "")] = (100 - bruit_iris[colonne])
+#remplace taux par score et _2022 par un truc vide
 
 colonnes_scores_bruit = [
     "score_lden_oms",
     "score_lden_vr",
     "score_ln_oms",
-    "score_ln_vr"
-]
+    "score_ln_vr"]
 
-bruit_iris["score_bruit"] = (
-    bruit_iris[colonnes_scores_bruit].mean(axis=1)
-)
+
+bruit_iris["score_bruit"] = (bruit_iris[colonnes_scores_bruit].mean(axis=1))
 
 indice_iris = indice_iris.merge(
     bruit_iris[["IRIS", "score_bruit"]],
     on="IRIS",
-    how="left"
-)
+    how="left")
 
 
-# 6. REVENUS
+# REVENUS
 
 indice_iris = indice_iris.merge(
     score_revenus_iris,
     on="IRIS",
-    how="left"
-)
+    how="left")
 
 
-# 7. CALCUL DE L'INDICE SYNTHETIQUE
+
+
+#CALCUL DE L'INDICE SYNTHETIQUE
 
 dimensions = [
     "score_air",
     "score_securite",
     "score_transport",
     "score_bruit",
-    "score_revenus"
-]
+    "score_revenus"]
 
-# Vérification de la disponibilité des cinq dimensions
+# pour vérifier quand on calcule qu'on a bien les 5 dimensions 
 indice_iris["nombre_dimensions_valides"] = (
-    indice_iris[dimensions].notna().sum(axis=1)
-)
+    indice_iris[dimensions].notna().sum(axis=1))
 
 # Pondération égale : 20 % par dimension
 indice_iris["indice_synthetique"] = (
-    indice_iris[dimensions].mean(axis=1)
-    .where(indice_iris["nombre_dimensions_valides"] == 5)
-)
+    indice_iris[dimensions].mean(axis=1) #fait une moyenne de chaque colonne de chaque ligne
+    .where(indice_iris["nombre_dimensions_valides"] == 5)) #du coup si ya pas toutes les dimensions => NA
 
 
-# 8. VERIFICATIONS
-
+# AFFICHAGE RÉSULTATS
 
 print("\nStatistiques de l'indice synthétique :")
 print(
@@ -783,13 +623,12 @@ print(indice_iris.head())
 
 
 
-# EXPORT DE L'INDICE SYNTHETIQUE EN CSV
+# on save en CSV
 #pareil pour l'exportation, je ne connais pas la fonction 
 indice_iris.to_csv(
     "data/data_processed/indice_satisfaction_2023_2024.csv",
     index=False,
     sep=";",
-    encoding="utf-8-sig"
-)
+    encoding="utf-8-sig")
 
 print("Indice de satisfaction exporté avec succès !")
