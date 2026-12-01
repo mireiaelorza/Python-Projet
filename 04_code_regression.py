@@ -158,18 +158,18 @@ fig = px.scatter(
     facet_col="annee",
     trendline="ols",
     hover_data=["IRIS"],
-    title="Relation entre toilettes publiques et satisfaction",
+    title="Relation between public toilets and satisfaction",
     labels={
-        "nombre_toilettes": "Nombre de toilettes publiques",
-        "indice_synthetique": "Indice synthétique de satisfaction",
-        "annee": "Année"})
+        "nombre_toilettes": "Number of public toilets",
+        "indice_synthetique": "Satisfaction index",
+        "annee": "Year"})
 
 fig.update_layout(
     template="plotly_white",
     title_x=0.5,
     showlegend=False)
 
-#fig.show()
+fig.show()
 
 
 
@@ -182,18 +182,14 @@ fig = px.box(
     color="annee",
     points="outliers",
     hover_data=["IRIS"],
-    title="Distribution de l'indice de satisfaction par année",
+    title="Distribution of the index of satisfaction each year",
     labels={
-        "annee": "Année",
-        "indice_synthetique": "Indice synthétique de satisfaction"})
+        "annee": "Year",
+        "indice_synthetique": "Satisfaction index"})
 
 fig.update_layout(
     title_x=0.5,
     template="plotly_white",
     showlegend=False)
 
-#fig.show()
-
-
-
-
+fig.show()
