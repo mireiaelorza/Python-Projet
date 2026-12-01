@@ -1,1 +1,1 @@
--m pip install requests s3fs pandas geopandas folium statsmodels plotly geopy
+-m pip install requests s3fs pandas geopandas folium statsmodels plotly geopy zipfile statsmodels
